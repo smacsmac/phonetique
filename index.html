@@ -5779,6 +5779,7 @@ em.baisse { color: var(--gm-ko-txt); }
   pointer-events: none; paint-order: stroke; stroke: rgba(0, 0, 0, 0.28); stroke-width: 0.16em; stroke-linejoin: round;
 }
 .gm-c-nom.neuf { fill: #C4C9E8; stroke: none; }
+.gm-c-nom.clair { fill: #16182B; stroke: rgba(255, 255, 255, 0.24); }
 [data-theme="light"] .gm-c-nom.neuf { fill: #4A5080; }
 .gm-c-cat {
   fill: #fff; font-family: var(--font-body); font-weight: 800; text-anchor: middle; dominant-baseline: central;
@@ -11147,7 +11148,9 @@ Object.assign(GM_APP, {
       const b = this._gmBoite(c.poly);
       const fs = Math.max(8, Math.min(15, Math.sqrt(c.aire) * 0.125));
       const L = this._gmPoser(t.court || t.nom, b.w * 0.8, fs, 3);
-      noms += `<text class="gm-c-nom${col ? '' : ' neuf'}" data-id="${c.id}" data-n="${c.niv}" x="${f(c.centre[0])}" y="${f(c.centre[1] - (L.n - 1) * fs * 0.56)}" data-cy="${f(c.centre[1])}" data-w="${f(b.w)}" data-h="${f(b.h)}" data-t="${E(t.court || t.nom)}" font-size="${f(fs)}">${L.html(c.centre[0])}</text>`;
+      // Sur une cellule claire (jaune, vert tendre), le nom s'écrit en sombre.
+      const clair = col && this._gmLum(col) > 0.32 ? ' clair' : '';
+      noms += `<text class="gm-c-nom${col ? '' : ' neuf'}${clair}" data-id="${c.id}" data-n="${c.niv}" x="${f(c.centre[0])}" y="${f(c.centre[1] - (L.n - 1) * fs * 0.56)}" data-cy="${f(c.centre[1])}" data-w="${f(b.w)}" data-h="${f(b.h)}" data-t="${E(t.court || t.nom)}" font-size="${f(fs)}">${L.html(c.centre[0])}</text>`;
     }
     geo.cats.forEach((c, k) => {
       const cat = this._gmCat(c.cat);
@@ -11168,6 +11171,15 @@ Object.assign(GM_APP, {
       <g class="gm-c-nivs">${nivs}</g>
       <g class="gm-c-cats">${cats}</g>
     </svg>`;
+  },
+
+  // Luminance relative d'une couleur « rgb(r,g,b) », de 0 (noir) à 1 (blanc).
+  _gmLum(col) {
+    const v = (String(col).match(/\d+/g) || []).slice(0, 3).map(x => {
+      const c = x / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return v.length < 3 ? 0 : 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
   },
 
   // Coupe un libellé pour une largeur donnée (en unités de la carte) et une
