@@ -280,7 +280,7 @@ valeur que `noter`. Voir section 8.
 
 ### Le service worker
 
-Servi sur `/sw.js`. Enregistré par `index.html:19206` **seulement** si
+Servi sur `/sw.js`. Enregistré par `index.html:27582` **seulement** si
 `window.isSecureContext` et que le protocole commence par `http` — donc jamais
 sur `http://192.168…`, ni sur une copie locale du fichier. C'est attendu : à
 ces adresses l'application marche, elle ne s'installe pas.
@@ -479,7 +479,7 @@ l'ancien `vocab.db` dans `kindle-archives/` quand son contenu a changé.
 
 | | pourquoi |
 |---|---|
-| `phonetique-donnees.json` | la seule source de vérité : cartes, Répertoire, scores, réglages |
+| `phonetique-donnees.json` | la seule source de vérité : cartes, Répertoire, scores, grammaire, réglages |
 | `phonetique-copies/` | le seul filet si un appareil envoie un état appauvri |
 | `phonetique-images/` | les images ne sont sauvegardées nulle part ailleurs — ni l'export ni la synchro ne les emportent |
 | `phonetique-certs/` | perdre `ca.key` et `phonetique-ca.crt` oblige à **réinstaller l'autorité sur le téléphone**, et l'application installée casse en attendant |
