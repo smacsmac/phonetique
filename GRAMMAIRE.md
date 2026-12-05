@@ -11,7 +11,7 @@ Le Labo ──► La Grammaire
               ├─ Résultats     tes réponses : en vert les justes, en rouge les erreurs
               ├─ La carte      147 notions, A1 → B2, colorées selon ta maîtrise
               ├─ Les notions   la liste, la recherche, une fiche par notion
-              └─ Historique    trente jours d'activité, tous tes quiz
+              └─ Historique    trente jours d'activité, tes quiz, les phrases à corriger
 ```
 
 > L'idée de l'échelle vient de Kwiziq : on commence par reconnaître la bonne
@@ -141,6 +141,12 @@ mais la réponse reste fausse : c'est justement ce qu'on veut apprendre à voir.
   donner ne compte pas : ce n'est pas toi qui t'es trompé. **Rétablir la
   phrase**, dans les résultats ou sur la fiche de la notion, la fait revenir.
 
+Les deux se retrouvent dans **Historique › Phrases à corriger**. **Copier la
+liste** les met en texte, avec la notion, la réponse et l'indice de chaque
+phrase : c'est ce qu'il faut transmettre pour corriger la banque elle-même,
+sans envoyer tout ton fichier de données. Une phrase corrigée revient ensuite
+comme neuve, et ta maîtrise ne bouge pas.
+
 ## Après le quiz
 
 Un score, puis **toutes tes réponses** : les justes sur fond vert, les erreurs
@@ -187,6 +193,11 @@ Avec une clé OpenRouter (la même que pour le reste de Phonétique, dans
 cochées, tu **décoches celles qui sonnent faux**, et seules les autres
 rejoignent la banque. Une phrase dont un leurre serait en fait une bonne
 réponse est écartée d'office. Une phrase ajoutée se **retire** depuis la fiche.
+
+Le modèle se choisit dans **Paramètres › Intelligence artificielle ›
+✦ Grammaire**, comme pour les définitions ; laissé vide, c'est le modèle
+principal. La fiche affiche celui qui sert. Un modèle solide en français écrit
+des phrases plus naturelles — et il y a moins à décocher.
 
 ## Téléphone et PC
 

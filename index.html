@@ -5725,6 +5725,10 @@ em.baisse { color: var(--gm-ko-txt); }
 .gm-hist-score.moyen { color: #E0A21B; }
 .gm-hist-score.bas { color: var(--gm-ko-txt); }
 @media (max-width: 380px) { .gm-hist-points { display: none; } }
+.gm-corr-ligne { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 10px 2px; border-bottom: 1px solid var(--border); }
+.gm-corr-ligne .gm-p-txt { flex: 1 1 100%; }
+.gm-corr-ligne small { flex: 1; min-width: 0; color: var(--text3); font-size: 12px; }
+.gm-corr-ligne + .gm-btn2 { margin-top: 12px; }
 
 /* ── La carte ────────────────────────────────────────────────── */
 .gm-carte-barre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 2px 0 12px; }
@@ -12172,6 +12176,7 @@ Object.assign(GM_APP, {
           <div class="gm-bloc-tete"><h2>✨ D'autres phrases</h2></div>
           ${cle
             ? `<p class="gm-note">L'IA écrit des phrases nouvelles sur cette notion. Tu les relis et tu ne gardes que celles qui sonnent juste : elles rejoignent la banque, sans toucher à ta maîtrise.</p>
+               <p class="gm-note">Modèle : <b>${this._gmE(this.settings.gmModel || this.settings.openrouterModel || 'openai/gpt-4o-mini')}</b> — à changer dans Paramètres › Intelligence artificielle › Grammaire.</p>
                <button class="gm-btn2 plein" id="gmIaBtn" onclick="App.gmGenerer('${id}')">Proposer 8 phrases</button>`
             : `<p class="gm-note">Avec une clé OpenRouter (Paramètres), l'IA peut proposer de nouvelles phrases que tu valides une à une.</p>`}
         </section>
@@ -12276,7 +12281,72 @@ Object.assign(GM_APP, {
             </button>`;
           }).join('') : `<div class="gm-vide-etat">Pas encore de quiz terminé.</div>`}
         </section>
+        ${this._gmCorrectionsHTML()}
       </div>`;
+  },
+
+  // ── Ce que la banque doit corriger ──────────────────────────
+  // Les phrases signalées et les réponses qu'on a fait accepter : de quoi
+  // corriger la banque elle-même. La liste se copie en texte, pour la
+  // transmettre sans envoyer tout son fichier de données.
+  _gmCorrections() {
+    const sig = Object.entries(this._gm.signal || {}).filter(([, f]) => f && f.on)
+      .sort((a, b) => (a[1].at || 0) - (b[1].at || 0)).map(([k]) => k);
+    const vars = Object.entries(this._gm.variantes || {}).filter(([, a]) => a && Array.isArray(a.v) && a.v.length)
+      .sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+    return { sig, vars };
+  },
+
+  _gmCorrectionsHTML() {
+    const { sig, vars } = this._gmCorrections();
+    if (!sig.length && !vars.length) return '';
+    const E = s => this._gmE(s);
+    const ligne = (key, extra, action) => {
+      const it = this._gmItem(key);
+      const t = this._gmTopic(key.split(':')[0]);
+      const txt = it ? this._gmPhraseRemplie(it) : '<i>phrase retirée de la banque</i>';
+      return `<div class="gm-corr-ligne">
+        <span class="gm-p-txt">${txt}</span>
+        <small>${t ? E(t.niv + ' · ' + t.nom) : ''}${extra}</small>
+        ${action}</div>`;
+    };
+    return `
+        <section class="gm-bloc">
+          <div class="gm-bloc-tete"><h2>Phrases à corriger</h2><span class="gm-compte">${sig.length + vars.length}</span></div>
+          <p class="gm-note">Les phrases que tu as signalées, et les réponses que tu as fait accepter. Copie la liste pour la transmettre : la banque sera corrigée dans une prochaine version.</p>
+          ${sig.map(k => ligne(k, ' · 🚩 signalée', `<button class="gm-lien" onclick="App.gmSignaler('${k}')">Rétablir</button>`)).join('')}
+          ${vars.map(([k, a]) => ligne(k, ' · acceptée aussi : ' + a.v.map(v => '« ' + E(v) + ' »').join(', '), '')).join('')}
+          <button class="gm-btn2 plein" onclick="App.gmCopierCorrections()">Copier la liste</button>
+        </section>`;
+  },
+
+  gmCopierCorrections() {
+    const { sig, vars } = this._gmCorrections();
+    const brut = key => {
+      const it = this._gmItem(key);
+      if (!it) return key + ' (phrase retirée)';
+      const ind = this._gmIndice(it);
+      return key.split(':')[0] + ' · ' + it.avant + '[' + it.rep.join('/') + ']' + it.apres + (ind ? '  (indice : ' + ind + ')' : '');
+    };
+    const l = ['Phonétique · La Grammaire — phrases à corriger', ''];
+    if (sig.length) l.push('Signalées :', ...sig.map(k => '- ' + brut(k)), '');
+    if (vars.length) l.push('Réponses acceptées en plus :', ...vars.map(([k, a]) => '- ' + brut(k) + '  → ' + a.v.map(v => '« ' + v + ' »').join(', ')), '');
+    const texte = l.join('\n').replace(/\u00A0/g, ' ').trim();
+    const repli = () => {
+      const ta = document.createElement('textarea');
+      ta.value = texte;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      this.showToast(ok ? 'Liste copiée ✓' : 'Copie impossible sur cette page');
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(texte).then(() => this.showToast('Liste copiée ✓'), repli);
+    } else repli();
   },
 
   // ── De nouvelles phrases, proposées par l'IA ────────────────
@@ -12309,7 +12379,7 @@ Réponds UNIQUEMENT par un tableau JSON, sans texte autour :
       const resp = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${this.settings.openrouterKey}`, 'Content-Type': 'application/json', 'HTTP-Referer': window.location.href },
-        body: JSON.stringify({ model: this.settings.openrouterModel || 'openai/gpt-4o-mini', messages: [{ role: 'user', content: prompt }], max_tokens: 2500, temperature: 0.8 }),
+        body: JSON.stringify({ model: this.settings.gmModel || this.settings.openrouterModel || 'openai/gpt-4o-mini', messages: [{ role: 'user', content: prompt }], max_tokens: 2500, temperature: 0.8 }),
       });
       const data = await resp.json();
       const txt = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
@@ -13777,6 +13847,7 @@ const KO_VOICES = [
     defComplexModel: '',
     defComplexPrompt: '',
     defFontSize: 14,
+    gmModel: '',              // phrases proposées par l'IA dans La Grammaire
   },
   scores: {},
   recording: false,
@@ -19794,6 +19865,21 @@ Génère un nouveau passage de longueur similaire. Réponds avec UNIQUEMENT le t
               </div>
             </div>
 
+            <!-- Grammaire -->
+            <div class="settings-sub-group" id="sg-grammaire">
+              <div class="settings-sub-title" onclick="event.stopPropagation();App._toggleSettingsGroup('sg-grammaire')">
+                <span style="color:#93A4FF">✦ Grammaire</span>
+                <svg class="settings-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              </div>
+              <div class="settings-group-body" style="padding:0">
+                <div class="settings-field">
+                  <label class="field-label" style="color:#93A4FF">Modèle (phrases de grammaire) ✦</label>
+                  <input class="settings-input" type="text" placeholder="(utilise le modèle principal si vide)" id="gmModel" value="${this.settings.gmModel || ''}">
+                  <div style="font-size:11px;color:var(--text3);margin-top:3px">Écrit les phrases proposées dans la fiche d'une notion. Un modèle solide en français fait des phrases plus naturelles et plus justes.</div>
+                </div>
+              </div>
+            </div>
+
             <!-- Images IA -->
             <div class="settings-sub-group" id="sg-img">
               <div class="settings-sub-title" onclick="event.stopPropagation();App._toggleSettingsGroup('sg-img')">
@@ -19911,6 +19997,7 @@ Génère un nouveau passage de longueur similaire. Réponds avec UNIQUEMENT le t
     this.settings.defSimplePrompt  = document.getElementById('defSimplePrompt')?.value.trim() || '';
     this.settings.defComplexModel  = document.getElementById('defComplexModel')?.value || '';
     this.settings.defComplexPrompt = document.getElementById('defComplexPrompt')?.value.trim() || '';
+    this.settings.gmModel          = document.getElementById('gmModel')?.value.trim() || '';
     // Image generation models (uses same OpenRouter key)
     this.settings.imgSmartModel  = document.getElementById('imgSmartModel')?.value.trim() || 'google/gemini-3.1-flash-image-preview';
     this.saveSettings();
