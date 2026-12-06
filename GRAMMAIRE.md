@@ -58,9 +58,14 @@ faibles** de l'accueil a son propre bouton, **Réviser mes points faibles**.
   clavier du système ne s'ouvre plus. Il n'apparaît que le temps d'écrire :
   ni sur un choix multiple, ni sur la correction, ni sur les résultats, si
   bien que **Continuer** est toujours à découvert.
-  - Une rangée de lettres accentuées, prise dans les réponses de la banque,
-    les plus fréquentes d'abord : `é è ê à â ç î ô ù û œ`. Une phrase ajoutée
-    qui en demanderait une autre (`ï`, `ë`…) l'ajoute à la rangée.
+  - Pas de rangée d'accents : comme sur un téléphone, on **garde le doigt sur
+    la lettre** (`e`, `a`, `c`, `i`, `o`, `u`) et ses accents s'ouvrent
+    au-dessus, le plus fréquent juste au-dessus du doigt : `e` → `é è ê ë`,
+    `a` → `à â`, `c` → `ç`, `i` → `î ï`, `o` → `ô œ`, `u` → `ù û ü`. On glisse
+    jusqu'au bon et on lève le doigt ; lever sans bouger prend le premier
+    (`é`), descendre loin sous la touche y renonce (la lettre simple reste).
+    Une lettre accentuée qu'une phrase ajoutée demanderait en plus se range
+    sous sa lettre de base.
   - L'apostrophe `’`, le trait d'union, l'espace ; pas de majuscules : le
     correcteur n'en tient pas compte.
   - Toucher le champ place le curseur entre deux lettres ; garder le doigt
