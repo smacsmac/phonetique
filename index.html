@@ -5278,13 +5278,64 @@ button { font-family: var(--font-body); -webkit-tap-highlight-color: transparent
   }
   .gm-col-carte { position: sticky; top: 74px; }
   .gm-col-carte .gm-carte-bloc { margin-top: 0; }
-  .gm-col > .gm-reprise:first-child, .gm-col > .gm-hero:first-child { margin-top: 0; }
+  .gm-col > .gm-reprise-zone:first-child, .gm-col > .gm-hero:first-child { margin-top: 0; }
 }
+/* Le quiz en cours : une carte qu'on glisse de côté pour la jeter. */
+.gm-reprise-zone {
+  position: relative; margin: 6px 0 12px; border-radius: 14px;
+  transition: height 0.3s ease, margin 0.3s ease;
+}
+.gm-reprise-zone.glisse, .gm-reprise-zone.part { overflow: hidden; }
+.gm-reprise-zone.replie { margin-top: 0; margin-bottom: 0; }
+.gm-reprise-fond {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 18px; border-radius: 14px; opacity: 0; transition: opacity 0.15s, background 0.15s, color 0.15s;
+  background: var(--gm-ko-fond); border: 1px dashed var(--gm-ko-bord); color: var(--gm-ko-txt);
+  font: 700 13.5px var(--font-body);
+}
+.gm-reprise-fond span { display: inline-flex; align-items: center; gap: 7px; }
+.gm-reprise-fond svg { width: 18px; height: 18px; }
+.gm-reprise-zone.glisse .gm-reprise-fond, .gm-reprise-zone.part .gm-reprise-fond { opacity: 1; }
+.gm-reprise-zone[data-sens="droite"] .gm-reprise-fond span:last-child,
+.gm-reprise-zone[data-sens="gauche"] .gm-reprise-fond span:first-child { visibility: hidden; }
+.gm-reprise-zone.pret .gm-reprise-fond { background: var(--gm-ko); border-style: solid; border-color: var(--gm-ko); color: #fff; }
 .gm-reprise {
-  width: 100%; display: flex; align-items: center; gap: 12px; margin: 6px 0 12px;
+  position: relative; z-index: 1;
+  width: 100%; display: flex; align-items: center; gap: 12px;
   padding: 12px 14px; border-radius: 14px; cursor: pointer; text-align: left; color: var(--text);
-  background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.38);
+  /* Opaque : le fond rouge ne doit apparaître qu'à mesure qu'on glisse. */
+  background: linear-gradient(rgba(245, 158, 11, 0.1), rgba(245, 158, 11, 0.1)), var(--bg);
+  border: 1px solid rgba(245, 158, 11, 0.38);
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
+.gm-reprise-zone.glisse .gm-reprise { cursor: grabbing; }
+.gm-reprise-x {
+  display: none; position: absolute; z-index: 2; top: 50%; right: 42px; transform: translateY(-50%);
+  width: 30px; height: 30px; border-radius: 50%; align-items: center; justify-content: center;
+  background: transparent; border: none; color: var(--text3); font-size: 14px; cursor: pointer;
+  opacity: 0; transition: opacity 0.15s, background 0.15s, color 0.15s;
+}
+.gm-reprise-x:hover { background: var(--gm-ko-fond); color: var(--gm-ko-txt); }
+@media (hover: hover) and (pointer: fine) {
+  .gm-reprise-x { display: flex; }
+  .gm-reprise-zone:hover .gm-reprise-x, .gm-reprise-x:focus-visible { opacity: 1; }
+  .gm-reprise-zone.glisse .gm-reprise-x, .gm-reprise-zone.part .gm-reprise-x { display: none; }
+}
+
+/* Un message, avec de quoi se raviser. */
+.gm-annuler {
+  position: fixed; z-index: 999; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 32px); white-space: nowrap;
+  padding: 8px 8px 8px 20px; border-radius: 100px; font-size: 14px; color: var(--text);
+  background: var(--surface2); border: 1px solid var(--border-bright); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  opacity: 0; transform: translateX(-50%) translateY(20px); transition: opacity 0.25s, transform 0.25s;
+}
+.gm-annuler.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+.gm-annuler button {
+  padding: 8px 14px; border-radius: 100px; border: none; cursor: pointer;
+  background: rgba(108, 127, 242, 0.16); color: var(--gm-encre); font: 700 13.5px var(--font-body);
+}
+.gm-annuler button:hover { background: rgba(108, 127, 242, 0.26); }
 .gm-reprise > span:first-child { font-size: 20px; }
 .gm-reprise > span:nth-child(2) { flex: 1; }
 .gm-reprise b { display: block; font-size: 15px; }
@@ -5431,6 +5482,75 @@ button { font-family: var(--font-body); -webkit-tap-highlight-color: transparent
 .gm-opt.faux { background: var(--gm-ko-fond); border-color: var(--gm-ko); color: var(--gm-ko-txt); }
 .gm-opt.eteint { opacity: 0.42; }
 @media (hover: none) { .gm-opt kbd, .gm-suite kbd { display: none; } }
+
+/* Le champ du clavier de l'appli : un dessin de champ, avec son curseur. */
+.gm-champ-app {
+  display: inline-block; height: auto; min-height: 1.42em; line-height: 1.35; cursor: text;
+  white-space: pre-wrap; overflow-wrap: anywhere; background: rgba(108, 127, 242, 0.17);
+  -webkit-user-select: none; user-select: none;
+}
+.gm-champ-app span { white-space: pre-wrap; }
+.gm-curseur {
+  display: inline-block; width: 2px; height: 1.05em; margin: 0 -1px; vertical-align: -0.16em;
+  border-radius: 1px; background: var(--gm-encre2); animation: gmCurseur 1.05s steps(1) infinite;
+}
+@keyframes gmCurseur { 50% { opacity: 0; } }
+
+/* Le clavier de l'appli, posé en bas de l'écran comme celui du téléphone ;
+   le quiz se range au-dessus. */
+.gm-quiz.avec-clavier { padding-bottom: var(--gm-clavier-h, 268px); }
+.gm-quiz.avec-clavier .gm-quiz-actions { bottom: var(--gm-clavier-h, 268px); padding-bottom: 10px; }
+/* « Vérifier » est la grande touche du clavier : pas de doublon au-dessus. */
+.gm-quiz.avec-clavier .gm-verifier { display: none; }
+.gm-clavier {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  padding: 7px 4px calc(6px + env(safe-area-inset-bottom));
+  background: var(--bg2); border-top: 1px solid var(--border);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+  touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  animation: gmClavier 0.2s ease-out;
+}
+[data-theme="light"] .gm-clavier { box-shadow: 0 -8px 24px rgba(40, 46, 110, 0.12); }
+@keyframes gmClavier { from { transform: translateY(40%); opacity: 0; } }
+.gm-clavier-in { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 7px; }
+.gm-rangee { display: flex; gap: 5px; justify-content: center; }
+.gm-rangee-2 { padding: 0 5%; }
+.gm-touche {
+  position: relative; flex: 1 1 0; min-width: 0; height: 44px; padding: 0; border: none; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: var(--surface); color: var(--text); font: 500 21px var(--font-body);
+  box-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.45); -webkit-tap-highlight-color: transparent;
+  transition: background 0.06s, color 0.06s;
+}
+[data-theme="light"] .gm-touche { box-shadow: 0 1.5px 0 rgba(40, 46, 110, 0.22); }
+.gm-touche svg { width: 24px; height: 24px; }
+.gm-t-accent {
+  height: 40px; font: 500 20px var(--gm-serif);
+  background: rgba(108, 127, 242, 0.16); color: var(--gm-encre); box-shadow: none;
+}
+.gm-t-signe, .gm-t-retour { flex-grow: 1.45; background: var(--surface2); color: var(--text2); }
+.gm-t-signe { font: 600 22px var(--gm-serif); }
+.gm-t-espace { flex-grow: 5.2; font-size: 14px; color: var(--text3); }
+.gm-t-ok {
+  flex-grow: 3; font: 700 16px var(--font-body); color: #fff;
+  background: linear-gradient(135deg, var(--gm-encre2), var(--gm-violet));
+  box-shadow: 0 4px 14px rgba(108, 127, 242, 0.35);
+}
+.gm-rangee-4 .gm-t-signe { flex-grow: 1.45; }
+.gm-touche.appui { background: var(--gm-encre2); color: #fff; }
+.gm-t-ok.appui { filter: brightness(1.15); }
+/* La lettre grossie au-dessus du doigt, comme sur un téléphone. */
+.gm-rangee-accents .gm-touche.appui::after,
+.gm-rangee-1 .gm-touche.appui::after, .gm-rangee-2 .gm-touche.appui::after,
+.gm-rangee-3 .gm-touche:not(.gm-t-retour).appui::after {
+  content: attr(data-k); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+  min-width: 44px; height: 50px; padding: 0 6px; border-radius: 10px; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--gm-encre2); color: #fff; font: 600 28px var(--font-body);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+.gm-rangee-accents .gm-touche.appui::after { font-family: var(--gm-serif); }
+@media (min-width: 600px) { .gm-touche { height: 50px; } .gm-t-accent { height: 44px; } }
 
 .gm-accents { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 14px; }
 .gm-accents button {
@@ -9442,7 +9562,10 @@ GM_DATA.notions.push(
 },
 {
   id: 'b2-passe-simple', niv: 'B2', cat: 'verbes', nom: 'Le passé simple', court: 'Passé simple', temps: 'passé simple',
-  regle: "Le passé simple est le temps du **récit écrit** : romans, contes, biographies. On le rencontre surtout à la **3e personne**. Verbes en **-er** → -a, -èrent (il parla, ils parlèrent) ; la plupart des verbes en **-ir** et **-re** → -it, -irent (il finit, ils prirent) ; beaucoup de verbes en **-oir** → -ut, -urent (il voulut, ils purent). Irréguliers : **être** (il fut), **avoir** (il eut), **venir** (il vint), **faire** (il fit), **naître** (il naquit).",
+  // On le lit bien plus qu'on ne l'écrit : au B2, il s'agit de le
+  // reconnaître. Ses questions restent donc à choix, à toutes les étapes.
+  choix: true,
+  regle: "Le passé simple est le temps du **récit écrit** : romans, contes, biographies. Au B2, il suffit de savoir le **reconnaître** — ses questions se font toujours à choix. On le rencontre surtout à la **3e personne**. Verbes en **-er** → -a, -èrent (il parla, ils parlèrent) ; la plupart des verbes en **-ir** et **-re** → -it, -irent (il finit, ils prirent) ; beaucoup de verbes en **-oir** → -ut, -urent (il voulut, ils purent). Irréguliers : **être** (il fut), **avoir** (il eut), **venir** (il vint), **faire** (il fit), **naître** (il naquit).",
   forme: "parler : il [parla], ils [parlèrent] · finir : il [finit], ils [finirent] · prendre : il [prit] · vouloir : il [voulut]\nêtre : il [fut] · avoir : il [eut] · venir : il [vint] · faire : il [fit]",
   ex: ["Le roi [mourut] en 1715.", "Elle [ouvrit] la porte.", "Ils [vécurent] heureux."],
   pieges: ["Il finit (passé simple) = il finit (présent) : le contexte décide.", "-er : il chanta, ils chantèrent (jamais « il chantit »).", "Venir et tenir : il vint, ils vinrent ; il tint, ils tinrent."],
@@ -11638,8 +11761,7 @@ Object.assign(GM_APP, {
     let nRep = 0, nOk = 0;
     for (const t of notions) { const s = S[t.id]; if (s) { nRep += s.n; nOk += s.ok; } }
     const serie = this._gmSerieJours();
-    const reprise = Q && !Q.fini && Q.plan.length
-      ? `<button class="gm-reprise" onclick="App.navigate('grammaire',{v:'quiz'})"><span>⏸</span><span><b>Reprendre le quiz</b><small>question ${Math.min(Q.i + 1, Q.plan.length)} sur ${Q.plan.length}</small></span><span>›</span></button>` : '';
+    const reprise = Q && !Q.fini && Q.plan.length ? this._gmRepriseHTML(Q) : '';
     const niveaux = this.GM_NIVEAUX.map(nv => {
       const l = notions.filter(t => t.niv === nv);
       if (!l.length) return '';
@@ -11689,6 +11811,128 @@ Object.assign(GM_APP, {
     this._gmCarteBrancher(mini, true);
     const svg = mini.querySelector('svg');
     if (svg) requestAnimationFrame(() => this._gmCarteEchelle(svg));
+    this._gmRepriseBrancher();
+  },
+
+  // ── Le quiz en cours : le reprendre, ou le jeter d'un geste ──
+  // On le glisse hors de l'écran, d'un côté ou de l'autre, comme on écarte
+  // une notification. La souris a aussi sa croix. Les réponses déjà données
+  // restent comptées : seules les questions qui restaient disparaissent.
+  _gmRepriseHTML(Q) {
+    const poubelle = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
+    return `<div class="gm-reprise-zone" id="gmReprise">
+      <div class="gm-reprise-fond" aria-hidden="true"><span>${poubelle}Supprimer</span><span>Supprimer${poubelle}</span></div>
+      <button class="gm-reprise" onclick="App._gmRepriseClic()"><span>⏸</span><span><b>Reprendre le quiz</b><small>question ${Math.min(Q.i + 1, Q.plan.length)} sur ${Q.plan.length}</small></span><span>›</span></button>
+      <button class="gm-reprise-x" title="Supprimer ce quiz" aria-label="Supprimer ce quiz" onclick="App.gmQuizSupprimer()">✕</button>
+    </div>`;
+  },
+
+  _gmRepriseClic() {
+    // Le clic qui termine un glissement n'ouvre pas le quiz.
+    if (Date.now() - (this._gmRepriseGlisse || 0) < 450) return;
+    this.navigate('grammaire', { v: 'quiz' });
+  },
+
+  _gmRepriseBrancher() {
+    const zone = document.getElementById('gmReprise');
+    const carte = zone && zone.querySelector('.gm-reprise');
+    if (!carte) return;
+    let x0 = 0, y0 = 0, t0 = 0, dx = 0, id = null, glisse = false, pret = false;
+    const larg = () => carte.offsetWidth || 320;
+    const poser = (x, anim) => {
+      carte.style.transition = anim ? 'transform 0.22s ease, opacity 0.22s ease' : 'none';
+      carte.style.transform = x ? `translateX(${x}px)` : '';
+      carte.style.opacity = x ? String(Math.max(0.4, 1 - Math.abs(x) / larg() * 0.7)) : '';
+      if (x) zone.dataset.sens = x > 0 ? 'droite' : 'gauche';
+      const p = Math.abs(x) > larg() * 0.35;
+      if (p && !pret && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
+      pret = p;
+      zone.classList.toggle('pret', p);
+    };
+    carte.addEventListener('pointerdown', e => {
+      if (id !== null || zone.classList.contains('part') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; t0 = e.timeStamp; dx = 0; glisse = false;
+    });
+    carte.addEventListener('pointermove', e => {
+      if (e.pointerId !== id) return;
+      const mx = e.clientX - x0, my = e.clientY - y0;
+      if (!glisse) {
+        // Un geste vertical fait défiler la page : on le laisse filer.
+        if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { id = null; return; }
+        if (Math.abs(mx) < 8) return;
+        glisse = true;
+        try { carte.setPointerCapture(id); } catch (err) {}
+        zone.classList.add('glisse');
+      }
+      dx = mx;
+      poser(dx);
+    });
+    const lacher = e => {
+      if (e.pointerId !== id) return;
+      id = null;
+      if (!glisse) return;
+      glisse = false;
+      this._gmRepriseGlisse = Date.now();
+      zone.classList.remove('glisse');
+      const vite = Math.abs(dx) / Math.max(1, e.timeStamp - t0) > 0.6;
+      if (e.type === 'pointerup' && (Math.abs(dx) > larg() * 0.35 || (Math.abs(dx) > 50 && vite))) this.gmQuizSupprimer(dx > 0 ? 1 : -1);
+      else { poser(0, true); zone.classList.remove('pret'); }
+    };
+    carte.addEventListener('pointerup', lacher);
+    carte.addEventListener('pointercancel', lacher);
+  },
+
+  gmQuizSupprimer(sens) {
+    const Q = this._gmQReprendre();
+    if (!Q) return;
+    this._gmQ = null;
+    this._gmQSauver();
+    this._gmQJete = Q;
+    const zone = document.getElementById('gmReprise');
+    if (zone) {
+      const carte = zone.querySelector('.gm-reprise');
+      zone.dataset.sens = sens < 0 ? 'gauche' : 'droite';
+      zone.classList.add('pret', 'part');
+      carte.style.transition = 'transform 0.2s ease-in, opacity 0.2s ease-in';
+      carte.style.transform = `translateX(${(sens < 0 ? -1 : 1) * (zone.offsetWidth || 320) * 1.08}px)`;
+      carte.style.opacity = '0';
+      zone.style.height = zone.offsetHeight + 'px';
+      setTimeout(() => { zone.classList.add('replie'); zone.style.height = '0px'; }, 190);
+      setTimeout(() => zone.remove(), 520);
+    }
+    this._gmAnnulable('Quiz supprimé', () => this._gmQuizRestaurer(), () => { this._gmQJete = null; });
+  },
+
+  _gmQuizRestaurer() {
+    const Q = this._gmQJete;
+    this._gmQJete = null;
+    if (!Q || this._gmQReprendre()) return;   // un autre quiz a pris sa place
+    this._gmQ = Q;
+    this._gmQSauver();
+    if (this.currentScreen === 'grammaire' && this._gmVue === 'accueil') this.renderGrammaire();
+  },
+
+  // Un message avec son « Annuler », le temps de se raviser.
+  _gmAnnulable(texte, annuler, oublier) {
+    const vieux = document.getElementById('gmAnnuler');
+    if (vieux) { clearTimeout(this._gmAnnulerMin); vieux.remove(); }
+    const el = document.createElement('div');
+    el.id = 'gmAnnuler';
+    el.className = 'gm-annuler';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `<span>${this._gmE(texte)}</span><button type="button">Annuler</button>`;
+    let fait = false;
+    const fermer = () => {
+      if (fait) return;
+      fait = true;
+      clearTimeout(this._gmAnnulerMin);
+      el.classList.remove('on');
+      setTimeout(() => el.remove(), 300);
+    };
+    el.querySelector('button').onclick = () => { fermer(); annuler(); };
+    document.body.appendChild(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+    this._gmAnnulerMin = setTimeout(() => { fermer(); if (oublier) oublier(); }, 6000);
   },
 
   _GM_MODES: {
@@ -11766,11 +12010,16 @@ Object.assign(GM_APP, {
       const x = Q.qs[j];
       return `<i class="${x && x.rep ? (x.rep.ok ? 'ok' : 'ko') : (j === Q.i ? 'cur' : '')}"></i>`;
     }).join('');
+    // Sur un écran tactile, l'appli a son propre clavier : le champ n'est
+    // alors qu'un dessin, que le téléphone ne prend pas pour une saisie.
+    const app = !r && !q.choix && this._gmClavierApp();
     let trou;
     if (!r) {
       trou = q.choix
         ? `<span class="gm-trou attente" id="gmTrou">&nbsp;</span>`
-        : `<input id="gmChamp" class="gm-champ" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Ta réponse" oninput="App._gmAjuster(this)" onkeydown="App._gmToucheChamp(event)">`;
+        : app
+          ? `<span id="gmChamp" class="gm-champ gm-champ-app vide" role="textbox" aria-label="Ta réponse" onclick="App._gmCurseurClic(event)"><i class="gm-curseur"></i></span>`
+          : `<input id="gmChamp" class="gm-champ" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Ta réponse" oninput="App._gmAjuster(this)" onkeydown="App._gmToucheChamp(event)">`;
     } else if (r.ok) {
       trou = `<span class="gm-trou juste">${vide(r.v.trim() || it.rep[0])}</span>`;
     } else {
@@ -11786,7 +12035,7 @@ Object.assign(GM_APP, {
         return `<button class="gm-opt ${c}" ${r ? 'disabled' : ''} onclick="App.gmChoisir(${k})"><kbd>${k + 1}</kbd><span>${videOpt(o)}</span></button>`;
       }).join('') + '</div>';
     }
-    const accents = !q.choix && !r
+    const accents = !q.choix && !r && !app
       ? `<div class="gm-accents">${['à', 'â', 'ç', 'é', 'è', 'ê', 'ë', 'î', 'ï', 'ô', 'ù', 'û', 'œ', '’'].map(a =>
           `<button tabindex="-1" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="App._gmInserer('${a === '’' ? "\\'" : a}')">${a}</button>`).join('')}</div>` : '';
     const etape = q.choix && q.st > 1 ? 'Choix' : this._GM_ETAPES[q.st];
@@ -11817,11 +12066,23 @@ Object.assign(GM_APP, {
       <div class="gm-quiz-pied">
         ${Q.qs.some(x => x && x.rep) ? `<button class="gm-lien" onclick="App.gmFinirMaintenant()">Terminer maintenant</button>` : ''}
         ${!r ? `<button class="gm-lien" onclick="App.gmLecon('${t.id}')">${Q.type === 'notion' ? 'Revoir la leçon' : 'Un indice ? Voir la leçon'}</button>` : ''}
-      </div>`;
-    // Le clavier du téléphone : il s'ouvre sur une phrase à écrire, reste
-    // ouvert après une bonne réponse (Entrée enchaîne), se ferme après une
-    // erreur pour laisser lire la correction.
-    if (!r && !q.choix) {
+      </div>
+      ${app ? this._gmClavierHTML() : ''}`;
+    box.classList.toggle('avec-clavier', app);
+    if (app) this._gmClavierPoser();
+    // Sur un écran tactile, le clavier de l'appli ne vit que le temps d'une
+    // réponse à écrire : la correction se lit en entier, « Continuer » à
+    // découvert. Sur un ordinateur, le champ prend le focus ; après une
+    // bonne réponse, Entrée enchaîne. (Un clavier virtuel du système, s'il
+    // sert quand même, reste ouvert après une bonne réponse et se ferme
+    // après une erreur pour laisser lire la correction.)
+    if (app) {
+      // Le texte tapé survit à un dessin de plus (synchro, leçon refermée).
+      const cle = this._gmSaisieCle();
+      if (!this._gmSaisie || this._gmSaisie.cle !== cle) this._gmSaisie = { cle, v: '', c: 0 };
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      this._gmSaisieMontrer();
+    } else if (!r && !q.choix) {
       const ch = document.getElementById('gmChamp');
       if (ch) { this._gmAjuster(ch); ch.focus({ preventScroll: true }); }
     } else if (r) {
@@ -11833,7 +12094,7 @@ Object.assign(GM_APP, {
         g.oninput = () => { g.value = ''; };
         box.appendChild(g);
         g.focus({ preventScroll: true });
-      } else document.getElementById('gmSuite')?.focus({ preventScroll: true });
+      } else if (!this._gmClavierApp()) document.getElementById('gmSuite')?.focus({ preventScroll: true });
       box.querySelectorAll('.gm-jauge i.apres').forEach(i => requestAnimationFrame(() => requestAnimationFrame(() => { i.style.width = i.dataset.fin; })));
     }
     this._gmGardeClavier = false;
@@ -11878,8 +12139,165 @@ Object.assign(GM_APP, {
   gmVerifierChamp() {
     const ch = document.getElementById('gmChamp');
     if (!ch) return;
+    if (ch.tagName !== 'INPUT') { this.gmRepondre(this._gmSaisieValeur()); return; }
     this._gmGardeClavier = document.activeElement === ch;
     this.gmRepondre(ch.value);
+  },
+
+  // ── Le clavier de l'appli ───────────────────────────────────
+  // Sur un téléphone ou une tablette, le clavier du système couvrait la
+  // moitié de l'écran, et restait ouvert sur la correction. Celui-ci est aux
+  // couleurs de l'appli, n'existe que le temps d'une réponse à écrire, et a
+  // juste les touches qu'il faut. Un ordinateur garde son vrai clavier.
+  _gmClavierApp() {
+    return !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
+  },
+
+  // Les lettres accentuées sont celles des réponses de la banque, les plus
+  // fréquentes en tête (é, è, ê, à…). Une phrase ajoutée qui en demande une
+  // autre (ï, ë, ü…) l'ajoute à la rangée — pour toutes les questions, pour
+  // ne rien souffler.
+  _GM_ACCENTS: ['é', 'è', 'ê', 'à', 'â', 'ç', 'î', 'ô', 'ù', 'û', 'œ'],
+  _gmAccents() {
+    const X = this._gmExtras();
+    if (X.accents) return X.accents;
+    const acc = this._GM_ACCENTS.slice();
+    for (const it of [...this._gmIndex().items.values(), ...X.items.values()]) {
+      for (const r of it.rep) for (const c of r.toLocaleLowerCase('fr')) {
+        if (/[a-z0-9\s'’-]/.test(c) || !/\p{L}/u.test(c) || acc.includes(c)) continue;
+        acc.push(c);
+      }
+    }
+    return (X.accents = acc);
+  },
+
+  _GM_RANGEES: [
+    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+    ['’', 'z', 'x', 'c', 'v', 'b', 'n', 'm', 'retour'],
+    ['-', ' ', 'ok'],
+  ],
+
+  _gmClavierHTML() {
+    const E = s => this._gmE(s);
+    const touche = (k, cls) => {
+      if (k === 'retour') return `<button type="button" class="gm-touche gm-t-retour" data-k="retour" aria-label="Effacer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9.5l-5 5M12 9.5l5 5"/></svg></button>`;
+      if (k === 'ok') return `<button type="button" class="gm-touche gm-t-ok" data-k="ok">Vérifier</button>`;
+      if (k === ' ') return `<button type="button" class="gm-touche gm-t-espace" data-k=" " aria-label="Espace">espace</button>`;
+      return `<button type="button" class="gm-touche${cls || ''}" data-k="${E(k)}">${E(k)}</button>`;
+    };
+    const accents = this._gmAccents();
+    return `<div class="gm-clavier" id="gmClavier" role="group" aria-label="Clavier">
+      <div class="gm-clavier-in">
+        <div class="gm-rangee gm-rangee-accents">${accents.map(a => touche(a, ' gm-t-accent')).join('')}</div>
+        ${this._GM_RANGEES.map((l, i) => `<div class="gm-rangee gm-rangee-${i + 1}">${l.map(k => touche(k, /^[’-]$/.test(k) ? ' gm-t-signe' : '')).join('')}</div>`).join('')}
+      </div>
+    </div>`;
+  },
+
+  // Une touche agit dès qu'on la touche, comme sur un vrai clavier ; la
+  // touche d'effacement se répète si on la garde enfoncée.
+  _gmClavierPoser() {
+    const cl = document.getElementById('gmClavier');
+    const box = document.getElementById('gmQuiz');
+    if (!cl || !box) return;
+    // Sa hauteur réserve la place en bas du quiz ; elle change si l'écran
+    // tourne.
+    let obs = null;
+    const mesurer = () => {
+      if (!cl.isConnected) { if (obs) obs.disconnect(); return; }
+      box.style.setProperty('--gm-clavier-h', cl.offsetHeight + 'px');
+    };
+    mesurer();
+    if (window.ResizeObserver) { obs = new ResizeObserver(mesurer); obs.observe(cl); }
+    else requestAnimationFrame(mesurer);
+    let rep = null;
+    const lacher = () => {
+      clearTimeout(rep); clearInterval(rep); rep = null;
+      cl.querySelectorAll('.appui').forEach(b => { const t0 = +b.dataset.t || 0; setTimeout(() => b.classList.remove('appui'), Math.max(0, 90 - (Date.now() - t0))); });
+    };
+    cl.addEventListener('pointerdown', e => {
+      const b = e.target.closest('.gm-touche');
+      e.preventDefault();
+      if (!b) return;
+      b.dataset.t = Date.now();
+      b.classList.add('appui');
+      const k = b.dataset.k;
+      // « Vérifier » attend qu'on lève le doigt : la correction et son
+      // bouton « Continuer » apparaissent sous un doigt déjà parti.
+      if (k === 'ok') return;
+      b.dataset.fait = '1';
+      this._gmTouche(k);
+      if (k === 'retour') {
+        clearTimeout(rep); clearInterval(rep);
+        rep = setTimeout(() => { rep = setInterval(() => this._gmTouche('retour'), 70); }, 420);
+      }
+    });
+    cl.addEventListener('pointerup', lacher);
+    cl.addEventListener('pointercancel', lacher);
+    cl.addEventListener('pointerleave', lacher);
+    // Un lecteur d'écran, lui, envoie un clic sans toucher.
+    cl.addEventListener('click', e => {
+      const b = e.target.closest('.gm-touche');
+      if (!b) return;
+      if (b.dataset.fait) { delete b.dataset.fait; return; }
+      this._gmTouche(b.dataset.k);
+    });
+    cl.addEventListener('contextmenu', e => e.preventDefault());
+  },
+
+  _gmSaisieCle() {
+    const Q = this._gmQ, q = Q && Q.qs[Q.i];
+    return q ? `${Q.id}:${Q.i}:${q.k}` : '';
+  },
+
+  _gmSaisieValeur() {
+    const S = this._gmSaisie;
+    return S && S.cle === this._gmSaisieCle() ? S.v : '';
+  },
+
+  _gmTouche(k) {
+    const S = this._gmSaisie;
+    if (!S || S.cle !== this._gmSaisieCle() || !document.getElementById('gmClavier')) return;
+    const Q = this._gmQ, q = Q.qs[Q.i];
+    if (!q || q.rep) return;
+    if (k === 'ok') { this.gmVerifierChamp(); return; }
+    if (k === 'retour') {
+      if (S.c <= 0) return;
+      S.v = S.v.slice(0, S.c - 1) + S.v.slice(S.c);
+      S.c--;
+    } else if (k === 'gauche') S.c = Math.max(0, S.c - 1);
+    else if (k === 'droite') S.c = Math.min(S.v.length, S.c + 1);
+    else {
+      if (S.v.length + k.length > 60) return;
+      S.v = S.v.slice(0, S.c) + k + S.v.slice(S.c);
+      S.c += k.length;
+    }
+    this._gmSaisieMontrer();
+  },
+
+  _gmSaisieMontrer() {
+    const el = document.getElementById('gmChamp');
+    const S = this._gmSaisie;
+    if (!el || !S || el.tagName === 'INPUT') return;
+    const E = s => this._gmE(s);
+    const curseur = '<i class="gm-curseur"></i>';
+    let h = '';
+    for (let i = 0; i < S.v.length; i++) h += (i === S.c ? curseur : '') + `<span data-i="${i}">${E(S.v[i])}</span>`;
+    el.innerHTML = h + (S.c >= S.v.length ? curseur : '');
+    el.classList.toggle('vide', !S.v.length);
+  },
+
+  // Toucher le champ y place le curseur, entre deux lettres.
+  _gmCurseurClic(e) {
+    const S = this._gmSaisie;
+    if (!S || S.cle !== this._gmSaisieCle()) return;
+    const l = e.target.closest && e.target.closest('[data-i]');
+    if (l) {
+      const b = l.getBoundingClientRect();
+      S.c = +l.dataset.i + (e.clientX > b.left + b.width / 2 ? 1 : 0);
+    } else S.c = S.v.length;
+    this._gmSaisieMontrer();
   },
 
   gmPasser() {
@@ -11947,6 +12365,14 @@ Object.assign(GM_APP, {
       if (!q) return;
       const cible = e.target;
       if (cible && cible.id === 'gmChamp') return;
+      // Un clavier branché sur une tablette tape dans le champ de l'appli.
+      if (!q.rep && !q.choix && document.getElementById('gmClavier') && !(cible && /INPUT|TEXTAREA/.test(cible.tagName))) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const k = e.key === 'Backspace' ? 'retour' : e.key === 'Enter' ? 'ok' : e.key === 'ArrowLeft' ? 'gauche'
+          : e.key === 'ArrowRight' ? 'droite' : e.key.length === 1 ? e.key : null;
+        if (k) { e.preventDefault(); this._gmTouche(k); }
+        return;
+      }
       if (e.key === 'Enter') {
         if (q.rep) { e.preventDefault(); this.gmSuivant(); }
         return;

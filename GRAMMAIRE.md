@@ -44,7 +44,8 @@ Sur l'accueil, le bloc **Quiz aléatoire** se règle en trois touches :
 
 La bascule **Toujours écrire, sans choix multiple** saute la première marche
 de l'échelle : toutes les questions sont à écrire, sauf les rares phrases dont
-la réponse est « rien » (`∅`), qui restent en choix.
+la réponse est « rien » (`∅`), qui restent en choix, et le passé simple
+(voir plus bas).
 
 Pour une notion précise (l'usage de *en* et *y*, par exemple) : ouvre-la depuis
 la carte ou la liste, puis **S'entraîner · 10 questions**. Le bloc **Mes points
@@ -52,14 +53,34 @@ faibles** de l'accueil a son propre bouton, **Réviser mes points faibles**.
 
 ### Pendant le quiz
 
-- Une rangée de touches pour les lettres accentuées : `à â ç é è ê ë î ï ô ù û œ ’`.
+- **Sur un téléphone ou une tablette**, une réponse à écrire se tape sur le
+  **clavier de l'appli**, aux couleurs du thème, en bas de l'écran — le
+  clavier du système ne s'ouvre plus. Il n'apparaît que le temps d'écrire :
+  ni sur un choix multiple, ni sur la correction, ni sur les résultats, si
+  bien que **Continuer** est toujours à découvert.
+  - Une rangée de lettres accentuées, prise dans les réponses de la banque,
+    les plus fréquentes d'abord : `é è ê à â ç î ô ù û œ`. Une phrase ajoutée
+    qui en demanderait une autre (`ï`, `ë`…) l'ajoute à la rangée.
+  - L'apostrophe `’`, le trait d'union, l'espace ; pas de majuscules : le
+    correcteur n'en tient pas compte.
+  - Toucher le champ place le curseur entre deux lettres ; garder le doigt
+    sur `⌫` efface en continu ; la grande touche **Vérifier** valide quand on
+    lève le doigt.
+  - Un clavier branché sur une tablette tape aussi dans le champ (`Entrée`,
+    `⌫`, flèches).
+- **Sur un ordinateur**, le vrai champ et le vrai clavier, avec une rangée de
+  touches pour les lettres accentuées : `à â ç é è ê ë î ï ô ù û œ ’`.
 - **Je ne sais pas** compte une erreur et montre la réponse — mieux vaut ça
   qu'un coup de dés.
 - **Un indice ? Voir la leçon** ouvre la règle par-dessus la question, sans
   perdre ta place.
 - **Terminer maintenant** clôt le quiz avec les questions déjà faites.
 - **✕** sort sans rien perdre : l'accueil propose **Reprendre le quiz** tant
-  que l'appli reste ouverte.
+  que l'appli reste ouverte. Pour s'en débarrasser, on **glisse la carte**
+  hors de l'écran, d'un côté ou de l'autre (à la souris : la petite croix au
+  survol). **Annuler** la fait revenir pendant six secondes. Les réponses
+  déjà données restent comptées ; seules les questions restantes
+  disparaissent, et le quiz n'entre pas dans l'historique.
 - Au clavier (PC) : `1` à `4` pour choisir, `Entrée` pour vérifier et
   continuer.
 
@@ -81,6 +102,13 @@ au fil d'un même quiz, une notion peut passer du choix multiple à l'écrit.
 Chaque bonne réponse te rapproche du plafond de l'étape ; elle ne le dépasse
 jamais. Les derniers points ne s'obtiennent donc **qu'en écrivant juste des
 phrases difficiles**.
+
+**Le passé simple fait exception.** Au B2, il s'agit de le *reconnaître* à la
+lecture, pas de l'écrire : ses questions restent **à choix** à toutes les
+étapes (l'étiquette dit **Choix**), même avec **Toujours écrire**. L'échelle,
+elle, ne change pas : un choix réussi à 85 % porte jusqu'à 100 %, comme une
+phrase difficile écrite. Une notion se met dans ce cas avec `choix: true`
+(voir *La banque*).
 
 Une erreur retire une part de ta maîtrise, pas un nombre fixe de points : à
 80 %, rater une phrase difficile te ramène à 62 %. Elle coûte plus cher en bas
@@ -272,6 +300,9 @@ l'indice, l'explication.
   (`aller · passé composé`).
 - **L'explication** est facultative.
 - `[∅]` veut dire « rien » : la phrase passe alors toujours en choix multiple.
+- Une notion marquée `choix: true` (le passé simple) garde toutes ses
+  questions en choix multiple : chacune de ses phrases a besoin de trois
+  leurres.
 - Une réponse élidée (qui finit par une apostrophe) se colle au mot suivant,
   sans espace : `[qu']il`, `[l']ami`.
 
