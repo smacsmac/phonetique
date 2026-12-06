@@ -5507,7 +5507,9 @@ button { font-family: var(--font-body); -webkit-tap-highlight-color: transparent
   padding: 7px 4px calc(6px + env(safe-area-inset-bottom));
   background: var(--bg2); border-top: 1px solid var(--border);
   box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
-  touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  /* Aucun geste du navigateur : un doigt qui glisse vers un accent ne doit
+     pas faire défiler la page. */
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   animation: gmClavier 0.2s ease-out;
 }
 [data-theme="light"] .gm-clavier { box-shadow: 0 -8px 24px rgba(40, 46, 110, 0.12); }
@@ -5516,7 +5518,7 @@ button { font-family: var(--font-body); -webkit-tap-highlight-color: transparent
 .gm-rangee { display: flex; gap: 5px; justify-content: center; }
 .gm-rangee-2 { padding: 0 5%; }
 .gm-touche {
-  position: relative; flex: 1 1 0; min-width: 0; height: 44px; padding: 0; border: none; border-radius: 8px;
+  position: relative; flex: 1 1 0; min-width: 0; height: 46px; padding: 0; border: none; border-radius: 8px;
   display: flex; align-items: center; justify-content: center; cursor: pointer;
   background: var(--surface); color: var(--text); font: 500 21px var(--font-body);
   box-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.45); -webkit-tap-highlight-color: transparent;
@@ -5524,10 +5526,6 @@ button { font-family: var(--font-body); -webkit-tap-highlight-color: transparent
 }
 [data-theme="light"] .gm-touche { box-shadow: 0 1.5px 0 rgba(40, 46, 110, 0.22); }
 .gm-touche svg { width: 24px; height: 24px; }
-.gm-t-accent {
-  height: 40px; font: 500 20px var(--gm-serif);
-  background: rgba(108, 127, 242, 0.16); color: var(--gm-encre); box-shadow: none;
-}
 .gm-t-signe, .gm-t-retour { flex-grow: 1.45; background: var(--surface2); color: var(--text2); }
 .gm-t-signe { font: 600 22px var(--gm-serif); }
 .gm-t-espace { flex-grow: 5.2; font-size: 14px; color: var(--text3); }
@@ -5540,7 +5538,6 @@ button { font-family: var(--font-body); -webkit-tap-highlight-color: transparent
 .gm-touche.appui { background: var(--gm-encre2); color: #fff; }
 .gm-t-ok.appui { filter: brightness(1.15); }
 /* La lettre grossie au-dessus du doigt, comme sur un téléphone. */
-.gm-rangee-accents .gm-touche.appui::after,
 .gm-rangee-1 .gm-touche.appui::after, .gm-rangee-2 .gm-touche.appui::after,
 .gm-rangee-3 .gm-touche:not(.gm-t-retour).appui::after {
   content: attr(data-k); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
@@ -5549,8 +5546,22 @@ button { font-family: var(--font-body); -webkit-tap-highlight-color: transparent
   background: var(--gm-encre2); color: #fff; font: 600 28px var(--font-body);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
 }
-.gm-rangee-accents .gm-touche.appui::after { font-family: var(--gm-serif); }
-@media (min-width: 600px) { .gm-touche { height: 50px; } .gm-t-accent { height: 44px; } }
+.gm-touche.long::after { display: none; }
+/* Les accents d'une lettre, sous le doigt qu'on garde appuyé. */
+.gm-variantes {
+  position: absolute; z-index: 3; display: flex; gap: 2px; padding: 4px; border-radius: 12px;
+  background: var(--surface2); border: 1px solid var(--border-bright);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5); pointer-events: none;
+  animation: gmVariantes 0.12s ease-out;
+}
+[data-theme="light"] .gm-variantes { background: var(--surface); box-shadow: 0 10px 28px rgba(40, 46, 110, 0.25); }
+@keyframes gmVariantes { from { opacity: 0; transform: translateY(6px) scale(0.96); } }
+.gm-variantes span {
+  width: 42px; height: 50px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  color: var(--text); font: 500 26px var(--font-body); transition: background 0.06s, color 0.06s;
+}
+.gm-variantes span.on { background: var(--gm-encre2); color: #fff; }
+@media (min-width: 600px) { .gm-touche { height: 52px; } .gm-variantes span { width: 48px; height: 54px; } }
 
 .gm-accents { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 14px; }
 .gm-accents button {
@@ -12153,22 +12164,27 @@ Object.assign(GM_APP, {
     return !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
   },
 
-  // Les lettres accentuées sont celles des réponses de la banque, les plus
-  // fréquentes en tête (é, è, ê, à…). Une phrase ajoutée qui en demande une
-  // autre (ï, ë, ü…) l'ajoute à la rangée — pour toutes les questions, pour
-  // ne rien souffler.
-  _GM_ACCENTS: ['é', 'è', 'ê', 'à', 'â', 'ç', 'î', 'ô', 'ù', 'û', 'œ'],
-  _gmAccents() {
+  // Pas de rangée d'accents : comme sur un téléphone, on garde le doigt sur
+  // une lettre pour voir ses accents. Les plus fréquents d'abord (é, puis è,
+  // ê…). Une lettre accentuée qu'une phrase de la banque demanderait en plus
+  // s'ajoute sous sa lettre de base — pour toutes les questions, pour ne rien
+  // souffler.
+  _GM_VARIANTES: { e: ['é', 'è', 'ê', 'ë'], a: ['à', 'â'], c: ['ç'], i: ['î', 'ï'], o: ['ô', 'œ'], u: ['ù', 'û', 'ü'] },
+  _gmVariantes() {
     const X = this._gmExtras();
-    if (X.accents) return X.accents;
-    const acc = this._GM_ACCENTS.slice();
+    if (X.variantes) return X.variantes;
+    const v = {};
+    for (const [k, l] of Object.entries(this._GM_VARIANTES)) v[k] = l.slice();
     for (const it of [...this._gmIndex().items.values(), ...X.items.values()]) {
       for (const r of it.rep) for (const c of r.toLocaleLowerCase('fr')) {
-        if (/[a-z0-9\s'’-]/.test(c) || !/\p{L}/u.test(c) || acc.includes(c)) continue;
-        acc.push(c);
+        if (/[a-z0-9\s'’-]/.test(c) || !/\p{L}/u.test(c)) continue;
+        const base = c === 'œ' ? 'o' : c === 'æ' ? 'a' : c.normalize('NFD')[0];
+        if (!/^[a-z]$/.test(base)) continue;
+        if (!v[base]) v[base] = [];
+        if (!v[base].includes(c)) v[base].push(c);
       }
     }
-    return (X.accents = acc);
+    return (X.variantes = v);
   },
 
   _GM_RANGEES: [
@@ -12186,17 +12202,19 @@ Object.assign(GM_APP, {
       if (k === ' ') return `<button type="button" class="gm-touche gm-t-espace" data-k=" " aria-label="Espace">espace</button>`;
       return `<button type="button" class="gm-touche${cls || ''}" data-k="${E(k)}">${E(k)}</button>`;
     };
-    const accents = this._gmAccents();
     return `<div class="gm-clavier" id="gmClavier" role="group" aria-label="Clavier">
       <div class="gm-clavier-in">
-        <div class="gm-rangee gm-rangee-accents">${accents.map(a => touche(a, ' gm-t-accent')).join('')}</div>
         ${this._GM_RANGEES.map((l, i) => `<div class="gm-rangee gm-rangee-${i + 1}">${l.map(k => touche(k, /^[’-]$/.test(k) ? ' gm-t-signe' : '')).join('')}</div>`).join('')}
       </div>
     </div>`;
   },
 
   // Une touche agit dès qu'on la touche, comme sur un vrai clavier ; la
-  // touche d'effacement se répète si on la garde enfoncée.
+  // touche d'effacement se répète si on la garde enfoncée. Garder le doigt
+  // sur une lettre qui en a ouvre ses accents : on glisse jusqu'au bon, on
+  // lève le doigt, il remplace la lettre déjà tapée. Lever le doigt sans
+  // bouger prend le premier (é) ; descendre loin sous la touche renonce, la
+  // lettre simple reste.
   _gmClavierPoser() {
     const cl = document.getElementById('gmClavier');
     const box = document.getElementById('gmQuiz');
@@ -12211,15 +12229,63 @@ Object.assign(GM_APP, {
     mesurer();
     if (window.ResizeObserver) { obs = new ResizeObserver(mesurer); obs.observe(cl); }
     else requestAnimationFrame(mesurer);
-    let rep = null;
-    const lacher = () => {
+    const VAR = this._gmVariantes();
+    let rep = null, long = null;
+    const relacher = () => {
       clearTimeout(rep); clearInterval(rep); rep = null;
-      cl.querySelectorAll('.appui').forEach(b => { const t0 = +b.dataset.t || 0; setTimeout(() => b.classList.remove('appui'), Math.max(0, 90 - (Date.now() - t0))); });
+      // Chaque appui garde sa lueur au moins 90 ms ; celle d'un nouvel appui
+      // sur la même touche n'est pas éteinte par l'ancien.
+      cl.querySelectorAll('.appui').forEach(b => {
+        const t0 = b.dataset.t;
+        setTimeout(() => { if (b.dataset.t === t0 && !b.classList.contains('long')) b.classList.remove('appui'); }, Math.max(0, 90 - (Date.now() - (+t0 || 0))));
+      });
+    };
+    const fermerAccents = () => {
+      if (!long) return;
+      clearTimeout(long.minuteur);
+      if (long.pop) long.pop.remove();
+      long.b.classList.remove('long');
+      long = null;
+    };
+    const ouvrirAccents = () => {
+      const l = long;
+      if (!l || !cl.isConnected) return;
+      const kr = l.b.getBoundingClientRect(), cr = cl.getBoundingClientRect();
+      const pop = document.createElement('div');
+      pop.className = 'gm-variantes';
+      pop.setAttribute('aria-hidden', 'true');
+      pop.innerHTML = VAR[l.k].map((v, i) => `<span class="${i ? '' : 'on'}">${this._gmE(v)}</span>`).join('');
+      cl.appendChild(pop);
+      // Le premier accent juste au-dessus de la lettre, les autres à sa
+      // droite (ou décalés vers la gauche au bord de l'écran).
+      const w = pop.offsetWidth, h = pop.offsetHeight, s0 = pop.firstElementChild;
+      const x = Math.max(4, Math.min(cr.width - w - 4, kr.left - cr.left + kr.width / 2 - (s0.offsetLeft + s0.offsetWidth / 2)));
+      pop.style.left = x + 'px';
+      pop.style.top = (kr.top - cr.top - h - 6) + 'px';
+      l.pop = pop;
+      l.choix = 0;
+      l.b.classList.add('long');
+      if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
+    };
+    const viser = e => {
+      const l = long;
+      if (!l || !l.pop) return;
+      // Un doigt qui n'a pas bougé garde le premier accent.
+      if (!l.bouge && Math.hypot(e.clientX - l.x0, e.clientY - l.y0) < 12) return;
+      l.bouge = true;
+      const pr = l.pop.getBoundingClientRect(), kr = l.b.getBoundingClientRect();
+      const n = VAR[l.k].length;
+      let i = Math.floor((e.clientX - pr.left) / (pr.width / n));
+      i = Math.max(0, Math.min(n - 1, i));
+      if (e.clientY > kr.bottom + 34) i = -1;
+      if (i === l.choix) return;
+      l.choix = i;
+      [...l.pop.children].forEach((s, j) => s.classList.toggle('on', j === i));
     };
     cl.addEventListener('pointerdown', e => {
       const b = e.target.closest('.gm-touche');
       e.preventDefault();
-      if (!b) return;
+      if (!b || long) return;   // un doigt à la fois pendant qu'on choisit un accent
       b.dataset.t = Date.now();
       b.classList.add('appui');
       const k = b.dataset.k;
@@ -12231,11 +12297,25 @@ Object.assign(GM_APP, {
       if (k === 'retour') {
         clearTimeout(rep); clearInterval(rep);
         rep = setTimeout(() => { rep = setInterval(() => this._gmTouche('retour'), 70); }, 420);
+      } else if (VAR[k] && VAR[k].length) {
+        try { b.setPointerCapture(e.pointerId); } catch (err) {}
+        long = { b, k, id: e.pointerId, x0: e.clientX, y0: e.clientY, minuteur: setTimeout(ouvrirAccents, 330), pop: null, choix: -1, bouge: false };
       }
     });
-    cl.addEventListener('pointerup', lacher);
-    cl.addEventListener('pointercancel', lacher);
-    cl.addEventListener('pointerleave', lacher);
+    cl.addEventListener('pointermove', e => { if (long && e.pointerId === long.id) viser(e); });
+    const lever = e => {
+      if (long && e.pointerId === long.id) {
+        if (long.pop) {
+          if (e.type === 'pointerup') viser(e);
+          if (e.type === 'pointerup' && long.choix >= 0) this._gmAccentuer(long.k, VAR[long.k][long.choix]);
+        }
+        fermerAccents();
+      }
+      relacher();
+    };
+    cl.addEventListener('pointerup', lever);
+    cl.addEventListener('pointercancel', lever);
+    cl.addEventListener('lostpointercapture', e => { if (long && e.pointerId === long.id) fermerAccents(); });
     // Un lecteur d'écran, lui, envoie un clic sans toucher.
     cl.addEventListener('click', e => {
       const b = e.target.closest('.gm-touche');
@@ -12244,6 +12324,15 @@ Object.assign(GM_APP, {
       this._gmTouche(b.dataset.k);
     });
     cl.addEventListener('contextmenu', e => e.preventDefault());
+  },
+
+  // L'accent choisi remplace la lettre simple tapée à l'appui.
+  _gmAccentuer(base, v) {
+    const S = this._gmSaisie;
+    if (!S || S.cle !== this._gmSaisieCle() || S.c < 1 || S.v[S.c - 1] !== base) return;
+    S.v = S.v.slice(0, S.c - 1) + v + S.v.slice(S.c);
+    S.c += v.length - 1;
+    this._gmSaisieMontrer();
   },
 
   _gmSaisieCle() {
