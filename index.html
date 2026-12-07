@@ -1409,7 +1409,7 @@ body::before {
   transition: all 0.15s;
 }
 .sync-test-btn:hover { border-color: var(--border-bright); color: var(--text); }
-.sync-alts { font-size: 11px; color: var(--text3); line-height: 1.5; word-break: break-all; }
+.sync-alts { font-size: 11px; color: var(--text3); line-height: 1.5; overflow-wrap: anywhere; }
 .sync-auto { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text); cursor: pointer; }
 .sync-auto input { width: 18px; height: 18px; accent-color: var(--blue); cursor: pointer; }
 .sync-now-btn {
@@ -10825,6 +10825,9 @@ Object.assign(GM_APP, {
     this._gmQ = null;
     this._gmQSauver();
     this._gmEtapeRemplacer({ v: 'resultats', id: resume.id, neuf: 1 });
+    // Le quiz part au PC tout de suite : c'est le moment où il y a du neuf, et
+    // l'appareil d'à côté le verra sans attendre le tour suivant.
+    this._syncBientot(400);
   },
 
   // Le quiz fini ne doit pas rester dans le fil : le retour depuis les
@@ -14987,12 +14990,23 @@ const KO_VOICES = [
     }
     this.currentScreen = screen;
     this._navSauver();
+    // L'écran qui vient se dessine depuis l'état tel qu'il est : ce qu'une
+    // synchro a rapporté entre-temps y sera, sans redessin à part.
+    this._syncEcranVieux = false;
     const main = document.getElementById('main');
     main.classList.remove('main-flex');
     main.classList.add('screen-exit');
     setTimeout(() => {
       main.classList.remove('screen-exit');
       main.classList.add('screen-enter');
+      this._rendreEcran(screen, params, skipHistory);
+      setTimeout(() => main.classList.remove('screen-enter'), 400);
+    }, 150);
+  },
+
+  // Dessiner un écran, sans l'animation de passage : navigate l'enrobe de
+  // son fondu, la synchro l'appelle seul (voir _syncRedessiner).
+  _rendreEcran(screen, params = {}, skipHistory = false) {
       // La grammaire, la carte surtout, prend toute la largeur d'un grand
       // écran ; le reste de l'appli garde sa colonne de téléphone.
       document.getElementById('app').classList.toggle('app-large', screen === 'grammaire');
@@ -15065,8 +15079,6 @@ const KO_VOICES = [
           }
           break;
       }
-      setTimeout(() => main.classList.remove('screen-enter'), 400);
-    }, 150);
   },
 
   // ── HOME ────────────────────────────────────────────────────
@@ -16358,6 +16370,19 @@ const KO_VOICES = [
       const raw = localStorage.getItem('phonetique_sync_config');
       if (raw) Object.assign(this._syncCfg, JSON.parse(raw));
     } catch(e) {}
+    // L'ancien mode « sauvegarde » envoyait sans jamais rien reprendre, et
+    // écrasait au passage ce que les autres appareils avaient déposé sur le
+    // serveur : un quiz fait sur le PC n'arrivait jamais sur le téléphone, et
+    // disparaissait même du serveur à la sauvegarde suivante du téléphone —
+    // pastille verte comprise. Il n'existe plus : tous les appareils
+    // fusionnent, dans les deux sens, comme noter. La case « automatique »
+    // reste telle qu'elle était : un appareil qu'on avait mis au repos y reste.
+    if (this._syncCfg.mode === 'backup') {
+      this._syncCfg.mode = 'lan';
+      this._syncCfg.migre = Date.now();
+      localStorage.setItem('phonetique_sync_config', JSON.stringify(this._syncCfg));
+    }
+    if (this._syncCfg.mode !== 'lan' && this._syncCfg.mode !== 'file') this._syncCfg.mode = 'lan';
     try {
       this._syncDeleted = JSON.parse(localStorage.getItem('phonetique_deleted') || '{}');
     } catch(e) { this._syncDeleted = {}; }
@@ -16540,6 +16565,17 @@ const KO_VOICES = [
   _syncMerge(remote) {
     if (!remote || typeof remote !== 'object') return false;
 
+    // Ce qui existe ici avant la fusion : ce qui manquera à cette liste après
+    // est arrivé d'un autre appareil, et la ligne d'état le dira — « 1 quiz
+    // reçu » vaut mieux qu'une pastille verte qui ne dit pas ce qu'elle a fait.
+    if (!this._gm) this._gmLoad();
+    const vivantes = l => (l || []).filter(x => x && x.id && !x.deleted);
+    const avantIds = {
+      quiz:   new Set((this._gm.quiz || []).map(q => q.id)),
+      cartes: new Set(vivantes(this._grenier.cards).map(c => c.id)),
+      mots:   new Set(vivantes(this._repertoire.words).map(w => w.id)),
+    };
+
     // 1. pierres tombales des deux côtés
     const tombs = { ...(this._syncDeleted || {}) };
     for (const [id, ts] of Object.entries(remote.deleted || {})) {
@@ -16597,7 +16633,35 @@ const KO_VOICES = [
     const cutoff = Date.now() - this._SYNC_TOMB_MAXAGE;
     for (const [id, ts] of Object.entries(tombs)) if (ts < cutoff) delete tombs[id];
     this._syncDeleted = tombs;
+
+    const neufs = (liste, vus) => liste.filter(x => !vus.has(x.id)).length;
+    this._syncRecu = {
+      quiz:   neufs((this._gm.quiz || []).filter(q => q && q.id), avantIds.quiz),
+      cartes: neufs(vivantes(this._grenier.cards), avantIds.cartes),
+      mots:   neufs(vivantes(this._repertoire.words), avantIds.mots),
+    };
     return true;
+  },
+
+  // « 1 quiz, 3 cartes » — ce que la dernière synchro a rapporté, ou rien.
+  _syncRecuTexte() {
+    const r = this._syncRecu;
+    if (!r) return '';
+    const bouts = [];
+    if (r.quiz)   bouts.push(`${r.quiz} quiz`);
+    if (r.cartes) bouts.push(`${r.cartes} carte${r.cartes > 1 ? 's' : ''}`);
+    if (r.mots)   bouts.push(`${r.mots} mot${r.mots > 1 ? 's' : ''}`);
+    if (!bouts.length) return '';
+    // L'accord suit ce qui est arrivé : des cartes seules sont « reçues ».
+    const total = r.quiz + r.cartes + r.mots;
+    const fem = r.cartes && !r.quiz && !r.mots;
+    return bouts.join(', ') + ' reçu' + (fem ? 'e' : '') + (total > 1 ? 's' : '');
+  },
+
+  // L'état tel qu'on le compare, sans la date d'envoi qui change à chaque fois.
+  _syncSansDate(o) {
+    const { _updatedAt, ...reste } = o || {};
+    return JSON.stringify(reste);
   },
 
   _syncPayload() {
@@ -16713,7 +16777,11 @@ const KO_VOICES = [
   },
 
   async _syncNow(manual = false) {
-    if (this._syncState === 'busy') return;
+    // Une synchro déjà en route : on en redemande une derrière elle, au lieu
+    // de ne rien faire. Un quiz fini pendant l'envoi — ou la page qui se
+    // cache à cet instant — attendrait sinon le tour suivant, et le tour
+    // suivant n'arrive jamais si l'appareil s'endort entre-temps.
+    if (this._syncState === 'busy') { this._syncEncore = true; return; }
     const cfg = this._syncCfg;
     if (!cfg || !cfg.url) {
       if (manual) this.showToast('Renseigne d\'abord l\'adresse du serveur');
@@ -16725,42 +16793,52 @@ const KO_VOICES = [
       const base = await this._syncResolve();
       if (!base) throw new Error('offline');
 
-      // 1. vider l'éditeur dans l'état avant de lire quoi que ce soit
-      if (this._grenierCardRecording) { /* ne pas interrompre un enregistrement */ }
-
-      // 2. état distant (404 = serveur neuf, ce n'est pas une erreur)
+      // 1. état distant (404 = serveur neuf, ce n'est pas une erreur)
       let remote = null;
       const g = await this._syncFetch(base, '/donnees', {}, 8000);
       if (g.ok) remote = await g.json();
       else if (g.status !== 404) throw new Error('HTTP ' + g.status);
 
-      // 3. fusion
+      // 2. fusion, enregistrement par enregistrement : rien de ce que cet
+      //    appareil sait ne se perd, rien de ce que les autres ont déposé non
+      //    plus
       const avant = await this._syncSignature();
+      // Ce que le serveur a, photographié AVANT la fusion : elle adopte
+      // certains de ses objets tels quels, et une retouche faite ensuite ici
+      // ferait croire que le serveur l'a déjà.
+      const auServeur = remote ? this._syncSansDate(remote) : null;
+      this._syncRecu = null;
       if (remote) this._syncMerge(remote);
 
-      // 4. renvoi de l'état fusionné
-      const p = await this._syncFetch(base, '/donnees', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(this._syncPayload()),
-      }, 15000);
-      if (!p.ok) {
-        let why = 'HTTP ' + p.status;
-        try { why = (await p.json()).error || why; } catch(e) {}
-        throw new Error(why);
+      // 3. renvoi de l'état fusionné — sauf si le serveur l'a déjà, tel quel.
+      //    Il garde une copie horodatée avant CHAQUE écriture, trente en tout :
+      //    réécrire le même état toutes les 45 secondes ferait tourner tout cet
+      //    historique en vingt minutes, et le filet ne retiendrait plus rien.
+      const payload = this._syncPayload();
+      if (auServeur === null || auServeur !== this._syncSansDate(payload)) {
+        const p = await this._syncFetch(base, '/donnees', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        }, 15000);
+        if (!p.ok) {
+          let why = 'HTTP ' + p.status;
+          try { why = (await p.json()).error || why; } catch(e) {}
+          throw new Error(why);
+        }
       }
 
-      // 5. persister et rafraîchir
+      // 4. persister
       this._syncPersist();
       this._syncReconcile();
       cfg.lastSync = Date.now();
       this.saveSyncConfig();
       this._syncState = 'ok';
-      // Ne redessiner que si la fusion a réellement rapporté quelque chose.
-      // Sinon la synchro automatique refait l'écran toutes les 45 secondes,
-      // transition comprise — d'où un clignotement régulier sans raison.
+      // L'écran n'est jamais redessiné ici : voir _syncRefreshUI.
       if (await this._syncSignature() !== avant) this._syncRefreshUI();
-      if (manual) this.showToast('Synchronisé ✓');
+      this._syncImagesAuto();
+      const recu = this._syncRecuTexte();
+      if (manual) this.showToast('Synchronisé ✓' + (recu ? ' — ' + recu : ''));
     } catch (err) {
       const off = err.name === 'AbortError' || err.message === 'offline' ||
                   err.message === 'Failed to fetch' || !navigator.onLine;
@@ -16770,10 +16848,27 @@ const KO_VOICES = [
                                      : 'Échec de la synchro : ' + err.message);
     }
     this._syncRenderStatus();
+    if (this._syncEncore) {
+      this._syncEncore = false;
+      setTimeout(() => this._syncNow(false), 0);
+    }
   },
 
-  // ── mode sauvegarde : on envoie, on ne rapatrie jamais ────────────────
-  // Un seul appareil décide de la vérité. Le serveur n'est plus qu'un coffre.
+  // Les images vivent à part (IndexedDB), et une carte sans son image n'est
+  // qu'à moitié sauvegardée. L'ancien mode « sauvegarde » les emportait à
+  // chaque envoi ; la synchro le fait désormais elle-même, sans y passer à
+  // chaque tour : une liste de clés à comparer toutes les dix minutes, ou
+  // dès qu'une image est née sur cet appareil. Seules les manquantes partent.
+  async _syncImagesAuto() {
+    let n = 0;
+    try { n = (await this._idbKeys()).length; } catch(e) { return; }
+    if (!n) return;
+    const now = Date.now();
+    if (n === this._syncImgVu && now - (this._syncImgAt || 0) < 600000) return;
+    this._syncImgVu = n; this._syncImgAt = now;
+    try { await this.syncImagesUp(false); } catch(e) {}
+  },
+
   // Empreinte bon marché de l'état, pour reconnaître « rien n'a changé ».
   // On écarte _updatedAt, qui bouge à chaque appel et masquerait l'égalité.
   async _syncSignature() {
@@ -16785,58 +16880,6 @@ const KO_VOICES = [
     let img = 0;
     try { img = (await this._idbKeys()).length; } catch(e) {}
     return `${json.length}:${h.toString(36)}:${img}`;
-  },
-
-  async _syncBackupNow(manual = false) {
-    if (this._syncState === 'busy') return;
-    const cfg = this._syncCfg;
-    if (!cfg || !cfg.url) {
-      if (manual) this.showToast('Renseigne d\'abord l\'adresse du serveur');
-      return;
-    }
-    // Le serveur archive une copie horodatée à CHAQUE écriture et n'en garde
-    // que 30. Sans ce garde-fou, la sauvegarde automatique en écrirait une
-    // toutes les 45 secondes et ferait tourner tout l'historique en vingt
-    // minutes — le filet de sécurité s'auto-détruirait. On n'envoie donc que
-    // si quelque chose a réellement changé. Un envoi manuel passe toujours.
-    const sig = await this._syncSignature();
-    if (!manual && sig === this._syncLastSig) {
-      this._syncState = 'ok';
-      this._syncRenderStatus();
-      return;
-    }
-    this._syncState = 'busy'; this._syncMsg = '';
-    this._syncRenderStatus();
-    try {
-      const base = await this._syncResolve();
-      if (!base) throw new Error('offline');
-      const p = await this._syncFetch(base, '/donnees', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(this._syncPayload()),
-      }, 15000);
-      if (!p.ok) {
-        let why = 'HTTP ' + p.status;
-        try { why = (await p.json()).error || why; } catch(e) {}
-        throw new Error(why);
-      }
-      // Les images suivent : une carte sans son image n'est qu'à moitié
-      // sauvegardée. Seules les manquantes partent, donc c'est vite fait.
-      await this.syncImagesUp(false);
-      this._syncLastSig = sig;
-      cfg.lastSync = Date.now();
-      this.saveSyncConfig();
-      this._syncState = 'ok';
-      if (manual) this.showToast('Sauvegarde envoyée ✓');
-    } catch (err) {
-      const off = err.name === 'AbortError' || err.message === 'offline' ||
-                  err.message === 'Failed to fetch' || !navigator.onLine;
-      this._syncState = off ? 'offline' : 'error';
-      if (!off) this._syncMsg = err.message;
-      if (manual) this.showToast(off ? 'Serveur injoignable — sauvegarde reportée'
-                                     : 'Échec : ' + err.message);
-    }
-    this._syncRenderStatus();
   },
 
   // ── images : de la base du navigateur vers un vrai dossier du PC ──────
@@ -17114,7 +17157,9 @@ const KO_VOICES = [
     }
     if (!cfg.lastSync) return 'jamais synchronisé';
     const t = new Date(cfg.lastSync).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' });
-    return n ? `${n} modification${n > 1 ? 's' : ''} en attente · ${t}` : `à jour · ${t}`;
+    const recu = this._syncRecuTexte();
+    return (n ? `${n} modification${n > 1 ? 's' : ''} en attente · ${t}` : `à jour · ${t}`)
+         + (recu ? ' · ' + recu : '');
   },
 
   _syncRenderStatus() {
@@ -17127,32 +17172,130 @@ const KO_VOICES = [
     }
   },
 
+  // ── L'écran et la synchro ─────────────────────────────────────────────
+  // Une synchro qui rapporte du neuf ne redessine plus l'écran sous les yeux.
+  // Avant, elle refaisait l'écran entier, animation de passage comprise — et
+  // comme La Récolte se croyait modifiée à chaque fusion, ça tombait toutes
+  // les 45 secondes, même seul sur un appareil : le clignotement. L'écran est
+  // maintenant seulement marqué « en retard », et il se met à jour quand ça
+  // ne se voit pas :
+  //   · au prochain changement d'écran, qui se dessine de toute façon depuis
+  //     l'état fusionné — la fin d'un quiz, d'une séance du Grenier en sont ;
+  //   · page cachée, ou tout juste rouverte — dans les secondes qui suivent,
+  //     avant le moindre geste — sans animation, à la même hauteur ;
+  // et jamais pendant un quiz, une séance, une saisie ou un enregistrement.
   _syncRefreshUI() {
-    // Ne jamais arracher l'écran sous les doigts pendant une révision.
-    if (this._grenierStudySession) return;
-    // Ni pendant un quiz de grammaire : la réponse en cours de frappe partirait.
-    if (this.currentScreen === 'grammaire' && this._gmVue === 'quiz') return;
+    this._syncEcranVieux = true;
+    this._syncRafraichirSiCalme();
+  },
+
+  // Un écran qu'on regarde sans y travailler : une liste, un accueil, des
+  // scores. Tout le reste attend le prochain changement d'écran.
+  _syncEcranCalme() {
+    if (this._grenierCardRecording) return false;
+    if (this._hfSession && !this._hfSession.pause) return false;
+    const s = this.currentScreen;
+    if (!['home', 'labo', 'scores', 'labo-scores', 'category', 'phoneme', 'grenier', 'grammaire'].includes(s)) return false;
+    if (s === 'grammaire' && (this._gmVue === 'quiz' || this._gmVue === 'resultats')) return false;
+    const a = document.activeElement;
+    if (a && a !== document.body && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return false;
+    // une fenêtre posée par-dessus l'écran (choix de dossier, menu d'un paquet)
+    if (document.querySelector('[class*="overlay"], .grenier-card-settings-panel')) return false;
+    return true;
+  },
+
+  _syncRafraichirSiCalme() {
+    if (!this._syncEcranVieux) return;
+    const cache = document.visibilityState === 'hidden' || this._hubCache;
+    const auRetour = Date.now() < (this._syncRetourJusqua || 0);
+    if (!cache && !auRetour) return;
+    if (!this._syncEcranCalme()) return;
+    this._syncRedessiner();
+  },
+
+  _syncRedessiner() {
     const cur = this.navHistory[this.navHistory.length - 1];
     if (!cur) return;
-    try { this.navigate(cur.screen, cur.params, true); } catch(e) {}
+    const main = document.getElementById('main');
+    const haut = main.scrollTop;
+    main.classList.remove('main-flex');
+    try { this._rendreEcran(cur.screen, cur.params || {}, true); } catch(e) { return; }
+    this._syncEcranVieux = false;
+    // Les animations d'entrée (une carte qui monte, une pastille qui paraît)
+    // rejoueraient : elles sautent tout de suite à leur fin. Celles qui ne
+    // finissent jamais — un point qui pulse — continuent, elles.
+    try {
+      for (const an of main.getAnimations({ subtree: true })) {
+        const t = an.effect && an.effect.getComputedTiming();
+        if (t && t.iterations !== Infinity) an.finish();
+      }
+    } catch(e) {}
+    // #main défile « en douceur » : sans « instant », revenir à sa place se
+    // verrait — l'écran repartirait du haut et glisserait jusqu'à elle.
+    main.scrollTo({ top: haut, behavior: 'instant' });
   },
 
   // ── déclencheurs automatiques ─────────────────────────────────────────
+  // Ceux de noter, dont la synchro marche partout depuis le début :
+  //   · en quittant l'appli — page cachée, écran éteint, appli fermée, vue
+  //     du hub refermée — un DERNIER ENVOI. C'est ce qui manquait : le
+  //     minuteur ne tournait que page visible, et un quiz fini juste avant de
+  //     passer à autre chose restait sur l'appareil, parfois des heures ;
+  //   · en revenant : une reprise, presque tout de suite ;
+  //   · à la fin d'un quiz ou d'une séance du Grenier, sans attendre : c'est
+  //     là qu'il y a du neuf à partager ;
+  //   · et toutes les 45 secondes, page cachée comprise : la vue du hub qu'on
+  //     a mise de côté continue d'envoyer et de recevoir.
+  _syncAuto() {
+    const c = this._syncCfg;
+    return !!(c && c.auto && c.mode === 'lan' && c.url);
+  },
+
+  _syncBientot(ms = 600) {
+    if (!this._syncAuto()) return;
+    clearTimeout(this._syncMinuteur);
+    this._syncMinuteur = setTimeout(() => this._syncNow(false), ms);
+  },
+
   _syncStartAuto() {
     if (this._syncAutoWired) return;
     this._syncAutoWired = true;
-    const kick = () => {
-      const cfg = this._syncCfg;
-      if (!cfg?.auto) return;
-      if (document.visibilityState === 'hidden') return;
-      if (cfg.mode === 'lan') this._syncNow(false);
-      else if (cfg.mode === 'backup') this._syncBackupNow(false);
+    const part = () => {
+      if (this._syncAuto()) { clearTimeout(this._syncMinuteur); this._syncNow(false); }
+      this._syncRafraichirSiCalme();
     };
-    window.addEventListener('online', kick);
-    window.addEventListener('focus', kick);
-    document.addEventListener('visibilitychange', kick);
-    setInterval(kick, 45000);
-    setTimeout(kick, 1500);
+    // La reprise prend une seconde sur le réseau de la maison : six secondes
+    // couvrent l'aller-retour, pas la lecture qui commence ensuite.
+    const revient = () => { this._syncRetourJusqua = Date.now() + 6000; this._syncBientot(300); };
+    window.addEventListener('online', () => this._syncBientot(800));
+    window.addEventListener('focus', () => this._syncBientot(800));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') part(); else revient();
+    });
+    window.addEventListener('pagehide', part);
+    // Le hub qui tient Phonétique dans sa grande boîte le dit quand il la
+    // montre ou la range : une page encadrée reste « visible » aux yeux du
+    // navigateur même quand le hub la cache derrière ses notes.
+    window.addEventListener('message', e => {
+      if (window.parent === window || e.source !== window.parent) return;
+      const d = e.data;
+      if (!d || d.type !== 'hub:visibilite') return;
+      this._hubCache = !d.visible;
+      if (d.visible) revient(); else part();
+    });
+    // Le premier geste après un retour ferme la fenêtre où l'écran peut
+    // encore se mettre à jour sans que ça se voie.
+    for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart'])
+      window.addEventListener(ev, () => { this._syncRetourJusqua = 0; }, { capture: true, passive: true });
+    setInterval(() => { if (this._syncAuto()) this._syncNow(false); }, 45000);
+    this._syncRetourJusqua = Date.now() + 8000;    // l'ouverture compte comme un retour
+    setTimeout(() => { if (this._syncAuto()) this._syncNow(false); }, 1500);
+    const cfg = this._syncCfg;
+    if (cfg && cfg.migre && !cfg.migreDit) {
+      cfg.migreDit = Date.now();
+      this.saveSyncConfig();
+      setTimeout(() => this.showToast('Synchro : cet appareil reçoit maintenant aussi ce que font les autres'), 2500);
+    }
   },
 
   // ── mode « fichier partagé » ──────────────────────────────────────────
@@ -17235,25 +17378,12 @@ const KO_VOICES = [
     // s'ouvrira pas hors du réseau. C'est le cas de http://192.168.x.x.
     const fragile = servedFromServer && !window.isSecureContext;
 
-    // Mode sauvegarde : on envoie, on ne rapatrie jamais. Aucune fusion, donc
-    // aucun risque qu'un autre appareil vienne remuer les dossiers.
-    const blocSauvegarde = `
-      <div class="sync-url-row">
-        <input class="sync-url-input" id="syncUrl" value="${esc(cfg.url)}"
-               placeholder="https://smac:8791" spellcheck="false"
-               onchange="App.setSyncUrl(this.value)">
-        <button class="sync-test-btn" onclick="App.testSync()">tester</button>
-      </div>
-      <div class="sync-alts">
-        Cet appareil <strong>envoie</strong> ses données au serveur, sans jamais
-        rien reprendre. Rien ne peut donc être modifié dans ton dos. Le serveur
-        garde les 30 dernières versions.
-      </div>
-      <label class="sync-auto">
-        <input type="checkbox" ${cfg.auto ? 'checked' : ''} onchange="App.setSyncAuto(this.checked)">
-        sauvegarde automatique
-      </label>
-      <button class="sync-now-btn" onclick="App._syncBackupNow(true)">envoyer une sauvegarde</button>
+    // Il y a eu un mode « sauvegarde » : il envoyait sans jamais rien reprendre,
+    // et écrasait ce que les autres appareils avaient déposé. Les appareils qui
+    // y étaient sont passés en réseau local (voir loadSyncConfig) ; le panneau
+    // le dit pendant deux semaines.
+    const migre = cfg.migre && Date.now() - cfg.migre < 14 * 86400000;
+    const secours = `
       <div class="sync-alts" id="syncImgInfo">images : vérification…</div>
       <button class="sync-now-btn" onclick="App.syncImagesUp(true)">envoyer les images</button>
       <button class="sync-now-btn" style="border-color:var(--text3);color:var(--text2);background:transparent"
@@ -17262,10 +17392,10 @@ const KO_VOICES = [
               onclick="App.syncRestoreFromFile()">restaurer depuis un fichier…</button>
     `;
 
-    const bloc = mode === 'backup' ? blocSauvegarde : lan ? `
+    const bloc = lan ? `
       <div class="sync-url-row">
         <input class="sync-url-input" id="syncUrl" value="${esc(cfg.url)}"
-               placeholder="http://192.168.1.20:8790" spellcheck="false"
+               placeholder="https://smac:8791" spellcheck="false"
                onchange="App.setSyncUrl(this.value)">
         <button class="sync-test-btn" onclick="App.testSync()">tester</button>
       </div>
@@ -17273,11 +17403,22 @@ const KO_VOICES = [
         ${alts.length ? 'adresses de secours connues : ' + alts.map(esc).join(' · ') : 'aucune adresse de secours connue pour l\'instant'}
         ${servedFromServer ? ' · cette page : ' + esc(location.origin) : ''}
       </div>
+      ${migre ? `<div class="sync-alts" style="color:var(--text2)">
+        Cet appareil était en « sauvegarde » : il envoyait sans jamais rien
+        reprendre, et ce qui était fait ailleurs — un quiz sur le PC — n'arrivait
+        jamais ici. Il fusionne maintenant dans les deux sens.</div>` : ''}
       <label class="sync-auto">
         <input type="checkbox" ${cfg.auto ? 'checked' : ''} onchange="App.setSyncAuto(this.checked)">
         synchro automatique
       </label>
+      <div class="sync-alts">
+        Ce que tu fais ici part au PC, et ce que tu fais ailleurs revient ici :
+        un quiz fini sur le PC se retrouve sur le téléphone, et l'inverse. Ça
+        part en quittant l'appli, à la fin d'un quiz ou d'une séance, et toutes
+        les 45 secondes. Le serveur garde les 30 dernières versions.
+      </div>
       <button class="sync-now-btn" onclick="App._syncNow(true)">synchroniser maintenant</button>
+      ${secours}
     ` : `
       <div class="sync-alts">
         Fusionne un fichier de sauvegarde depuis une clé USB, un dossier partagé ou
@@ -17311,7 +17452,6 @@ const KO_VOICES = [
     return `<div class="sync-body">
       ${install}
       <div class="sync-modes">
-        <button class="sync-mode-btn ${mode === 'backup' ? 'active' : ''}" onclick="App.setSyncMode('backup')">sauvegarde</button>
         <button class="sync-mode-btn ${lan ? 'active' : ''}" onclick="App.setSyncMode('lan')">réseau local</button>
         <button class="sync-mode-btn ${mode === 'file' ? 'active' : ''}" onclick="App.setSyncMode('file')">fichier partagé</button>
       </div>
@@ -17363,7 +17503,7 @@ const KO_VOICES = [
   },
 
   setSyncMode(mode) {
-    this._syncCfg.mode = mode;
+    this._syncCfg.mode = mode === 'file' ? 'file' : 'lan';
     this.saveSyncConfig();
     this._syncRenderPanel();
   },
@@ -17379,20 +17519,33 @@ const KO_VOICES = [
   setSyncAuto(on) {
     this._syncCfg.auto = !!on;
     this.saveSyncConfig();
-    if (!on) return;
-    if (this._syncCfg.mode === 'backup') this._syncBackupNow(false);
-    else if (this._syncCfg.mode === 'lan') this._syncNow(false);
+    if (on && this._syncCfg.mode === 'lan') this._syncNow(false);
   },
+  // « tester » ne prouvait que la présence du serveur — et la pastille passait
+  // au vert sans que rien ait voyagé : on croyait le quiz parti, il était
+  // toujours ici. Le serveur répond ? On synchronise pour de bon, et la
+  // pastille dit enfin ce qui s'est passé.
   async testSync() {
     if (!this._syncCfg.url) { this.showToast('Renseigne d\'abord une adresse'); return; }
+    if (this._syncState === 'busy') { this.showToast('Synchro déjà en cours…'); return; }
     this._syncState = 'busy'; this._syncRenderStatus();
     const base = await this._syncResolve();
-    if (base) {
-      this._syncState = 'ok';
-      this.showToast('Serveur joignable : ' + base);
-    } else {
+    if (!base) {
       this._syncState = 'offline';
       this.showToast('Aucune adresse ne répond');
+      this._syncRenderPanel();
+      return;
+    }
+    this._syncState = 'idle';
+    if (this._syncCfg.mode === 'lan') {
+      await this._syncNow(false);
+      const recu = this._syncRecuTexte();
+      this.showToast(this._syncState === 'ok'
+        ? `Serveur joignable — synchronisé ✓${recu ? ' (' + recu + ')' : ''}`
+        : 'Serveur joignable, mais la synchro a échoué : ' + (this._syncMsg || 'inconnue'));
+    } else {
+      this._syncState = 'ok';
+      this.showToast('Serveur joignable : ' + base);
     }
     this._syncRenderPanel();
   },
@@ -20498,6 +20651,11 @@ Génère un nouveau passage de longueur similaire. Réponds avec UNIQUEMENT le t
 
       </div>
     `;
+    // La pastille et la ligne des images se remplissent tout de suite, sans
+    // attendre la synchro suivante : une pastille grise à côté de « à jour »,
+    // ou « vérification… » pour toujours, se contredisaient.
+    this._syncRenderStatus();
+    this._syncRenderImageInfo();
   },
 
   _toggleSettingsGroup(id) {
@@ -23985,6 +24143,8 @@ Réponds UNIQUEMENT avec ce JSON :
       </div>
     `;
     this._grenierStudySession = null;
+    // Séance finie : ses révisions partent au PC tout de suite.
+    this._syncBientot(400);
   },
 
   // ── Card Settings Panel ───────────────────────────────────────
@@ -26460,6 +26620,12 @@ Réponds UNIQUEMENT avec ce JSON :
     if (!remote || typeof remote !== 'object') return;
     if (!this._kdLib) this.loadLiseur();
     const lib = this._kdLib;
+    // On n'enregistre que si la fusion a vraiment apporté quelque chose.
+    // Enregistrer date la bibliothèque (« at ») : le faire à chaque fusion la
+    // datait de maintenant à chaque synchro, l'appli se croyait modifiée, et
+    // redessinait l'écran toutes les 45 secondes — le clignotement.
+    const empreinte = () => { const { at, ...reste } = lib; return JSON.stringify(reste); };
+    const avant = empreinte();
 
     const books = new Map(lib.books.map(b => [b.id, b]));
     for (const b of (remote.books || [])) {
@@ -26539,7 +26705,7 @@ Réponds UNIQUEMENT avec ce JSON :
     // Un mot venu d'un appareil resté sur l'ancienne version arrive sans le
     // détail de ses rencontres : on le reconstitue comme au chargement.
     this._kdMigrerRencontres();
-    this.saveLiseur();
+    if (empreinte() !== avant) this.saveLiseur();
   },
 
   // ── Couvertures ───────────────────────────────────────────────

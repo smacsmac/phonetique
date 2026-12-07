@@ -254,6 +254,10 @@ Tes progrès voyagent avec le reste, dans `phonetique-donnees.json`, sous la cl�
   s'additionnent, puis la maîtrise se recalcule en les rejouant dans l'ordre.
   Un quiz fait sur le téléphone hors réseau compte sur le PC dès la synchro
   suivante.
+- **Un quiz fini part tout de suite** : la synchro se lance d'elle-même à la
+  fin de chaque quiz. Un quiz fait sur le PC est sur le serveur avant que tu
+  quittes l'écran des résultats, et sur le portable à sa synchro suivante —
+  au plus tard en revenant à l'appli.
 - Voyagent aussi : l'historique des quiz, les phrases signalées, les
   variantes acceptées, les phrases ajoutées par l'IA.
 - **Restent sur chaque appareil** : les réglages du quiz (nombre de

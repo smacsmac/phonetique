@@ -42,39 +42,78 @@ Tous facultatifs, à poser dans `phonetique-sync.cmd` :
 
 ## Sur chaque appareil
 
-Ouvre l'appli, va dans **Paramètres › Synchro**, et choisis un mode.
+Ouvre l'appli, va dans **Paramètres › Synchro**, et laisse **réseau local**
+— sur tous les appareils : le PC, le portable, le Chromebook, le hub.
 
-![le panneau Synchro](apercu-synchro.png)
+<img src="apercu-synchro.png" alt="le panneau Synchro" width="380">
 
-### sauvegarde — le plus sûr
+### réseau local — la synchro
 
-L'appareil **envoie** son état, sans jamais rien reprendre. Aucune fusion,
-donc rien ne bouge dans ton dos. C'est le mode à choisir quand **un seul
-appareil** fait autorité et que le serveur ne sert que de coffre.
+Tous les appareils fusionnent, dans les deux sens : ce que tu fais sur l'un
+part au PC, et ce qui a été fait ailleurs revient. Un quiz fini sur le PC se
+retrouve sur le portable, et l'inverse.
 
-⚠️ La sauvegarde **écrase** ce que le serveur contenait. Un seul appareil doit
-donc envoyer — sinon le dernier à parler efface le précédent. Sur les autres,
-décoche la sauvegarde automatique.
+Avec **synchro automatique**, ça part au même rythme que `noter` :
 
-La sauvegarde automatique n'envoie que si **quelque chose a changé** : sans
-cela elle écrirait toutes les 45 secondes, et comme le serveur archive une
-copie horodatée à chaque écriture en n'en gardant que 30, l'historique
-entier tournerait en vingt minutes. Un envoi manuel, lui, part toujours.
+| quand | pourquoi |
+|---|---|
+| en quittant l'appli — autre onglet, autre application, autre vue du hub, couvercle fermé | le dernier envoi avant que le navigateur l'endorme. C'est là que se perdait le quiz du PC |
+| à la fin d'un quiz de grammaire ou d'une séance du Grenier | ce que tu viens de faire est sur le serveur avant même que tu changes d'écran |
+| au retour sur l'appli, au retour du réseau | pour trouver tout de suite ce qui a été fait ailleurs |
+| toutes les 45 secondes | même cachée, tant que le navigateur la laisse tourner |
 
-Deux boutons de retour en arrière : **restaurer depuis le serveur** et
+**tester** fait une vraie synchro et dit ce qu'elle a rapporté. La ligne
+d'état aussi :
+
+- `à jour · 20 h 40 · 1 quiz reçu` — le quiz du PC vient d'arriver ;
+- `hors réseau · 3 modifications en attente` quand le PC est éteint — ce
+  n'est pas une erreur, juste une attente.
+
+Un appareil qui n'a rien de neuf **n'écrit pas** sur le serveur. Sans cela,
+la synchro des 45 secondes réécrirait le fichier en continu, et comme le
+serveur archive une copie horodatée à chaque écriture en n'en gardant que 30,
+l'historique entier tournerait en vingt minutes.
+
+Sous **synchroniser maintenant**, les gestes de secours : **envoyer les
+images** (voir « Les images »), **restaurer depuis le serveur** et
 **restaurer depuis un fichier** (pour piocher dans `phonetique-copies/`). Les
-deux *remplacent* tout, et téléchargent d'abord une copie de l'état actuel.
+deux restaurations *remplacent* tout, et téléchargent d'abord une copie de
+l'état actuel.
 
-### réseau local — la vraie synchro
+### Il n'y a plus de mode « sauvegarde »
 
-Tous les appareils fusionnent, dans les deux sens. Puissant, mais c'est là que
-les surprises arrivent si plusieurs appareils modifient les mêmes dossiers.
+Il envoyait l'état de l'appareil **sans jamais rien reprendre**, et écrasait
+ce que le serveur contenait. La pastille restait verte — le serveur répondait
+bien — mais ce qui était fait ailleurs n'arrivait jamais : un quiz fini sur
+le PC n'apparaissait pas sur le portable, et le portable l'effaçait même du
+serveur à son envoi suivant.
 
-- **synchro automatique** : au retour du réseau, au retour sur l'appli, et
-  toutes les 45 secondes.
-- La ligne d'état indique `à jour · 20:40`, ou `hors réseau · 3 modifications
-  en attente` quand le PC est éteint — ce n'est pas une erreur, juste une
-  attente.
+Un appareil qui y était passe de lui-même en **réseau local** à l'ouverture
+de la nouvelle version, et le dit une fois. Rien ne se perd au passage : sa
+première synchro fusionne, elle n'écrase pas. Ce que l'autre appareil avait
+fait et gardé chez lui arrive donc à ce moment-là.
+
+### L'écran ne se redessine plus sous tes yeux
+
+Une synchro qui rapporte du neuf ne refait plus l'écran sur-le-champ. Il est
+seulement marqué « en retard », et se met à jour à un moment où ça ne se voit
+pas :
+
+- au **prochain changement d'écran** ;
+- quand l'appli est **cachée** — un autre onglet, une autre application, une
+  autre vue du hub ;
+- dans les **secondes qui suivent son retour**, avant que tu aies touché à
+  quoi que ce soit. Passé ce délai, on attend le changement d'écran.
+
+Jamais en plein quiz, en pleine séance du Grenier, pendant que tu écris ou
+qu'une fenêtre est ouverte. Et sans l'animation de passage d'un écran à
+l'autre : l'écran est remplacé tel quel, à la même hauteur de défilement.
+
+> Le clignotement venait surtout d'ailleurs. La Récolte se croyait modifiée à
+> chaque fusion — sa date était remise à l'heure même quand rien n'avait
+> bougé — et l'écran entier se refaisait, animation comprise, **toutes les
+> 45 secondes**, même seul sur un appareil. Elle ne s'enregistre plus que si
+> quelque chose a vraiment changé.
 
 ### fichier partagé — sans serveur
 
@@ -163,9 +202,11 @@ conséquences qui surprennent :
 Le serveur leur donne donc de vrais fichiers, dans `phonetique-images/`
 (modifiable par `PHON_IMAGES`), nommés d'après leur clé : `img_….png`.
 
-**Envoyer** — Paramètres › Synchro › sauvegarde › **envoyer les images**. Le
-panneau indique combien il en reste à envoyer et où elles atterrissent sur le
-PC. Une sauvegarde de données les emporte aussi, automatiquement.
+**Envoyer** — rien à faire non plus : la synchro automatique envoie celles
+qui manquent au serveur, au plus toutes les dix minutes, et tout de suite
+quand une image vient de naître sur l'appareil. Paramètres › Synchro ›
+**envoyer les images** le fait à la demande ; le panneau indique combien il
+en reste à envoyer et où elles atterrissent sur le PC.
 
 **Récupérer** — rien à faire : quand une carte réclame une image absente de la
 base locale, l'appli va la chercher sur le serveur et la remet en base. Une
@@ -188,7 +229,7 @@ garde dans son stockage privé, inaccessible sans rooter le téléphone.
 4. Paramètres › Synchro › **importer des images depuis un fichier…**
 
 **Par le serveur** (si l'ancienne adresse peut le joindre) : à l'étape 2,
-utilise plutôt le mode **sauvegarde** › **envoyer les images**. Rien à faire à
+utilise plutôt **réseau local** › **envoyer les images**. Rien à faire à
 l'arrivée : les images reviennent d'elles-mêmes au fil de l'affichage.
 
 > Une page servie depuis une adresse publique (GitHub Pages) vers un serveur
@@ -286,7 +327,8 @@ qu'il reçoit ressemble à des données de Phonétique — un JSON valide mais
 étranger écraserait tout.
 
 Avant chaque écriture il fait une **copie horodatée** dans
-`phonetique-copies/` (les 30 dernières), et l'écriture est **atomique** :
+`phonetique-copies/` (les 30 dernières) — d'où l'importance de ne lui
+écrire que du neuf —, et l'écriture est **atomique** :
 fichier temporaire puis renommage, pour qu'une coupure de courant ne laisse
 jamais un fichier à moitié écrit.
 
@@ -294,6 +336,8 @@ jamais un fichier à moitié écrit.
 
 | symptôme | cause probable |
 |---|---|
+| Un quiz fait sur le PC n'apparaît pas sur le portable, pastille verte comprise | un des deux appareils a encore l'ancienne version, et son mode « sauvegarde » : relance le serveur avec le nouvel `index.html`, puis rouvre l'appli sur chaque appareil — la ligne « Version » de Paramètres › Synchro le confirme |
+| L'écran clignote toutes les 45 secondes | même cause : l'ancienne version |
 | Marche sur le Chromebook, échoue sur le téléphone | l'en-tête `Access-Control-Allow-Private-Network` — le serveur l'envoie déjà ; vérifie que tu passes bien par lui |
 | `DNS_PROBE_FINISHED_NXDOMAIN` sur Android | tu as utilisé un nom `.local` ; prends l'IP |
 | L'appli installée ne s'ouvre plus | l'IP du PC a changé — réserve-la dans ta box |
