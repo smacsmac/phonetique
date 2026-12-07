@@ -280,7 +280,7 @@ valeur que `noter`. Voir section 8.
 
 ### Le service worker
 
-Servi sur `/sw.js`. Enregistré par `index.html:28097` **seulement** si
+Servi sur `/sw.js`. Enregistré par `index.html:28263` **seulement** si
 `window.isSecureContext` et que le protocole commence par `http` — donc jamais
 sur `http://192.168…`, ni sur une copie locale du fichier. C'est attendu : à
 ces adresses l'application marche, elle ne s'installe pas.
