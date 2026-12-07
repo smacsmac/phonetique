@@ -544,6 +544,17 @@ piège le plus coûteux de cette liste. (De même, `PHON_KINDLE` suit `PHON_APP`
 de forme. C'est assumé pour un réseau domestique. Mais **un hub ne doit en
 aucun cas relayer ces ports vers l'extérieur** ni les publier au-delà du LAN.
 
+**Recopier `index.html` à la main bloque la mise à jour par le hub.** Le
+hub tire `main` dans ce dossier (`git pull --ff-only`) depuis la fiche, et
+de lui-même toutes les six heures. Une page posée à la main diffère du
+commit courant : git refuse le pull dès que la nouvelle version touche la
+page — **même quand la copie est exactement celle qui arrive**. Le hub
+passe seul dans ce cas-là ; sinon, sa fiche montre un cadenas qui garde la
+copie en `index.html.avant-maj` et pose celle de GitHub. Le plus simple :
+ne plus recopier, et laisser le hub l'amener. Une page seule ne demande
+aucune relance — le serveur relit `index.html` à chaque requête
+(`sans_relance` dans le `services.json` du hub).
+
 ### Pièges découverts en se cognant dedans
 
 **Une adresse par application.** Sur Android, le raccourci créé à
