@@ -42,12 +42,14 @@ Tous facultatifs, à poser dans `phonetique-sync.cmd` :
 
 ## Sur chaque appareil
 
-Ouvre l'appli, va dans **Paramètres › Synchro**, et laisse **réseau local**
-— sur tous les appareils : le PC, le portable, le Chromebook, le hub.
+Ouvre l'appli, va dans **Paramètres › Synchro** : l'adresse du PC, la case
+**synchro automatique** — sur tous les appareils : le PC, le portable, le
+Chromebook, le hub. C'est tout ce que le panneau montre ; le reste est replié
+sous **plus d'options**.
 
 <img src="apercu-synchro.png" alt="le panneau Synchro" width="380">
 
-### réseau local — la synchro
+### La synchro
 
 Tous les appareils fusionnent, dans les deux sens : ce que tu fais sur l'un
 part au PC, et ce qui a été fait ailleurs revient. Un quiz fini sur le PC se
@@ -62,8 +64,10 @@ Avec **synchro automatique**, ça part au même rythme que `noter` :
 | au retour sur l'appli, au retour du réseau | pour trouver tout de suite ce qui a été fait ailleurs |
 | toutes les 45 secondes | même cachée, tant que le navigateur la laisse tourner |
 
-**tester** fait une vraie synchro et dit ce qu'elle a rapporté. La ligne
-d'état aussi :
+Une adresse qu'on vient de taper est essayée tout de suite, par une vraie
+synchro, et un message dit ce qu'elle a rapporté (c'était le bouton
+« tester »). **synchroniser maintenant** fait la même chose à la demande. La
+ligne d'état aussi :
 
 - `à jour · 20 h 40 · 1 quiz reçu` — le quiz du PC vient d'arriver ;
 - `hors réseau · 3 modifications en attente` quand le PC est éteint — ce
@@ -74,11 +78,24 @@ la synchro des 45 secondes réécrirait le fichier en continu, et comme le
 serveur archive une copie horodatée à chaque écriture en n'en gardant que 30,
 l'historique entier tournerait en vingt minutes.
 
-Sous **synchroniser maintenant**, les gestes de secours : **envoyer les
-images** (voir « Les images »), **restaurer depuis le serveur** et
-**restaurer depuis un fichier** (pour piocher dans `phonetique-copies/`). Les
-deux restaurations *remplacent* tout, et téléchargent d'abord une copie de
-l'état actuel.
+### plus d'options
+
+Ce qui sert une fois par an, replié (et qui reste ouvert si on l'a ouvert) :
+
+- **Revenir à une version** — *depuis le serveur…* (une des 30 copies de
+  `phonetique-copies/`) ou *depuis un fichier…*. Les deux *remplacent* tout,
+  et téléchargent d'abord une copie de l'état actuel ;
+- **Images** — *envoyer* (la synchro le fait déjà seule), *exporter…* et
+  *importer…* pour les emmener d'une adresse à une autre (voir « Les
+  images ») ;
+- **Sans serveur** — *fusionner un fichier…* (voir plus bas) ;
+- les adresses de secours connues, et l'astuce `chrome://webapks` quand le
+  navigateur ne propose pas l'installation.
+
+Il n'y a plus de choix « réseau local / fichier partagé » : fusionner un
+fichier marche sans changer de mode. Un appareil resté en « fichier
+partagé » revient de lui-même au réseau local, sa case « automatique »
+gardée telle quelle.
 
 ### Il n'y a plus de mode « sauvegarde »
 
@@ -88,7 +105,7 @@ bien — mais ce qui était fait ailleurs n'arrivait jamais : un quiz fini sur
 le PC n'apparaissait pas sur le portable, et le portable l'effaçait même du
 serveur à son envoi suivant.
 
-Un appareil qui y était passe de lui-même en **réseau local** à l'ouverture
+Un appareil qui y était passe de lui-même au **réseau local** à l'ouverture
 de la nouvelle version, et le dit une fois. Rien ne se perd au passage : sa
 première synchro fusionne, elle n'écrase pas. Ce que l'autre appareil avait
 fait et gardé chez lui arrive donc à ce moment-là.
@@ -115,10 +132,10 @@ l'autre : l'écran est remplacé tel quel, à la même hauteur de défilement.
 > 45 secondes**, même seul sur un appareil. Elle ne s'enregistre plus que si
 > quelque chose a vraiment changé.
 
-### fichier partagé — sans serveur
+### Sans serveur
 
-**Fusionne** un `.json` venu d'ailleurs, au lieu d'écraser comme le fait
-l'import classique.
+**plus d'options › fusionner un fichier…** fusionne un `.json` venu
+d'ailleurs, au lieu d'écraser comme le fait l'import classique.
 
 ### Chromebook et PC
 
@@ -171,12 +188,13 @@ sur le PC peut usurper n'importe quel site auprès de cet appareil. Le dossier
 `phonetique-certs/` ne doit jamais quitter ta machine — il est exclu du dépôt
 par `.gitignore`.
 
-## Mode « fichier partagé »
+## Sans serveur : fusionner un fichier
 
-Sans serveur : **fusionner un fichier…** prend un `.json` exporté depuis un
-autre appareil (clé USB, dossier partagé, nuage) et le **fusionne** au lieu
-d'écraser — contrairement à l'import classique. Puis **exporter l'état
-fusionné** pour le rapporter.
+**Paramètres › Synchro › plus d'options › fusionner un fichier…** prend un
+`.json` exporté depuis un autre appareil (Paramètres › Données › Exporter ;
+clé USB, dossier partagé, nuage) et le **fusionne** au lieu d'écraser —
+contrairement à l'import classique. Puis **Données › Exporter** pour
+rapporter le résultat.
 
 ## Les fichiers de la liseuse
 
@@ -204,9 +222,9 @@ Le serveur leur donne donc de vrais fichiers, dans `phonetique-images/`
 
 **Envoyer** — rien à faire non plus : la synchro automatique envoie celles
 qui manquent au serveur, au plus toutes les dix minutes, et tout de suite
-quand une image vient de naître sur l'appareil. Paramètres › Synchro ›
-**envoyer les images** le fait à la demande ; le panneau indique combien il
-en reste à envoyer et où elles atterrissent sur le PC.
+quand une image vient de naître sur l'appareil. Paramètres › Synchro › plus
+d'options › Images › **envoyer** le fait à la demande ; le panneau indique
+combien il en reste à envoyer et où elles atterrissent sur le PC.
 
 **Récupérer** — rien à faire : quand une carte réclame une image absente de la
 base locale, l'appli va la chercher sur le serveur et la remet en base. Une
@@ -224,12 +242,12 @@ garde dans son stockage privé, inaccessible sans rooter le téléphone.
 **Par un fichier** (marche partout, même sans serveur joignable) :
 
 1. Ouvre l'appli à l'**ancienne** adresse.
-2. Paramètres › Synchro › **exporter les images vers un fichier**.
+2. Paramètres › Synchro › plus d'options › Images › **exporter…**
 3. Ouvre l'appli à la **nouvelle** adresse.
-4. Paramètres › Synchro › **importer des images depuis un fichier…**
+4. Paramètres › Synchro › plus d'options › Images › **importer…**
 
 **Par le serveur** (si l'ancienne adresse peut le joindre) : à l'étape 2,
-utilise plutôt **réseau local** › **envoyer les images**. Rien à faire à
+utilise plutôt plus d'options › Images › **envoyer**. Rien à faire à
 l'arrivée : les images reviennent d'elles-mêmes au fil de l'affichage.
 
 > Une page servie depuis une adresse publique (GitHub Pages) vers un serveur

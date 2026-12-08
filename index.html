@@ -1370,21 +1370,6 @@ body::before {
   margin-left: 8px; transition: background 0.3s;
 }
 .sync-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
-.sync-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
-.sync-mode-btn {
-  padding: 12px 10px;
-  background: var(--bg2);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text2);
-  font-family: var(--font-display);
-  font-size: 12px;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.sync-mode-btn:hover { border-color: var(--border-bright); color: var(--text); }
-.sync-mode-btn.active { border-color: var(--blue); color: var(--electric); background: rgba(79,142,247,0.08); }
-.sync-url-row { display: flex; gap: 10px; }
 .sync-url-input {
   flex: 1; min-width: 0;
   padding: 12px 14px;
@@ -1396,19 +1381,6 @@ body::before {
   font-size: 13px;
 }
 .sync-url-input:focus { outline: none; border-color: var(--blue); }
-.sync-test-btn {
-  padding: 12px 18px;
-  background: var(--bg2);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text2);
-  font-family: var(--font-display);
-  font-size: 13px;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: all 0.15s;
-}
-.sync-test-btn:hover { border-color: var(--border-bright); color: var(--text); }
 .sync-alts { font-size: 11px; color: var(--text3); line-height: 1.5; overflow-wrap: anywhere; }
 .sync-auto { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text); cursor: pointer; }
 .sync-auto input { width: 18px; height: 18px; accent-color: var(--blue); cursor: pointer; }
@@ -1426,6 +1398,35 @@ body::before {
 }
 .sync-now-btn:hover { background: rgba(79,142,247,0.18); }
 .sync-status { font-size: 12px; color: var(--text3); font-family: var(--font-display); }
+/* « plus d'options » : ce qui sert une fois par an, replié */
+.sync-plus { border-top: 1px solid var(--border); padding-top: 10px; }
+.sync-plus > summary {
+  cursor: pointer; list-style: none;
+  font-family: var(--font-display); font-size: 12px; color: var(--text3);
+  display: flex; align-items: center; gap: 6px;
+}
+.sync-plus > summary::-webkit-details-marker { display: none; }
+.sync-plus > summary::before { content: '▸'; transition: transform 0.15s; }
+.sync-plus[open] > summary::before { transform: rotate(90deg); }
+.sync-plus > summary:hover { color: var(--text2); }
+.sync-plus-corps { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
+.sync-plus-titre {
+  font-family: var(--font-display); font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.08em; color: var(--text2);
+  margin-top: 6px;
+}
+.sync-plus-rang { display: flex; flex-wrap: wrap; gap: 8px; }
+.sync-plus-btn {
+  flex: 1 1 0; min-width: 96px;
+  padding: 9px 10px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text2);
+  font-family: var(--font-display); font-size: 12px;
+  cursor: pointer; transition: all 0.15s;
+}
+.sync-plus-btn:hover { border-color: var(--border-bright); color: var(--text); }
 .sync-warn {
   border: 1px solid rgba(245,158,11,0.45);
   background: rgba(245,158,11,0.07);
@@ -16382,7 +16383,11 @@ const KO_VOICES = [
       this._syncCfg.migre = Date.now();
       localStorage.setItem('phonetique_sync_config', JSON.stringify(this._syncCfg));
     }
-    if (this._syncCfg.mode !== 'lan' && this._syncCfg.mode !== 'file') this._syncCfg.mode = 'lan';
+    // Le mode « fichier partagé » n'est plus un mode : « fusionner un
+    // fichier… » (plus d'options) marche quel que soit l'état de la synchro.
+    // Un appareil qui y était revient au réseau local, sa case « automatique »
+    // gardée telle quelle.
+    if (this._syncCfg.mode !== 'lan') this._syncCfg.mode = 'lan';
     try {
       this._syncDeleted = JSON.parse(localStorage.getItem('phonetique_deleted') || '{}');
     } catch(e) { this._syncDeleted = {}; }
@@ -17367,10 +17372,15 @@ const KO_VOICES = [
   },
 
   // ── panneau des Paramètres ────────────────────────────────────────────
+  // Une synchro qui marche n'a besoin que de trois choses : l'adresse du PC,
+  // la case « automatique », et un bouton pour la forcer. Tout le reste —
+  // restaurer une version, déplacer des images d'une adresse à une autre,
+  // fusionner un fichier sans serveur — sert une fois par an : c'est replié
+  // sous « plus d'options », qui reste ouvert si on l'a ouvert.
+  _syncPlus: false,
+
   _syncPanelHTML() {
     const cfg = this._syncCfg || {};
-    const mode = cfg.mode || 'lan';
-    const lan = mode === 'lan';
     const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
     const alts = (cfg.alts || []).filter(Boolean);
     const servedFromServer = /^https?:$/.test(location.protocol) && !!location.host;
@@ -17383,51 +17393,6 @@ const KO_VOICES = [
     // y étaient sont passés en réseau local (voir loadSyncConfig) ; le panneau
     // le dit pendant deux semaines.
     const migre = cfg.migre && Date.now() - cfg.migre < 14 * 86400000;
-    const secours = `
-      <div class="sync-alts" id="syncImgInfo">images : vérification…</div>
-      <button class="sync-now-btn" onclick="App.syncImagesUp(true)">envoyer les images</button>
-      <button class="sync-now-btn" style="border-color:var(--text3);color:var(--text2);background:transparent"
-              onclick="App.syncRestoreFromServer()">restaurer depuis le serveur…</button>
-      <button class="sync-now-btn" style="border-color:var(--text3);color:var(--text2);background:transparent"
-              onclick="App.syncRestoreFromFile()">restaurer depuis un fichier…</button>
-    `;
-
-    const bloc = lan ? `
-      <div class="sync-url-row">
-        <input class="sync-url-input" id="syncUrl" value="${esc(cfg.url)}"
-               placeholder="https://smac:8791" spellcheck="false"
-               onchange="App.setSyncUrl(this.value)">
-        <button class="sync-test-btn" onclick="App.testSync()">tester</button>
-      </div>
-      <div class="sync-alts">
-        ${alts.length ? 'adresses de secours connues : ' + alts.map(esc).join(' · ') : 'aucune adresse de secours connue pour l\'instant'}
-        ${servedFromServer ? ' · cette page : ' + esc(location.origin) : ''}
-      </div>
-      ${migre ? `<div class="sync-alts" style="color:var(--text2)">
-        Cet appareil était en « sauvegarde » : il envoyait sans jamais rien
-        reprendre, et ce qui était fait ailleurs — un quiz sur le PC — n'arrivait
-        jamais ici. Il fusionne maintenant dans les deux sens.</div>` : ''}
-      <label class="sync-auto">
-        <input type="checkbox" ${cfg.auto ? 'checked' : ''} onchange="App.setSyncAuto(this.checked)">
-        synchro automatique
-      </label>
-      <div class="sync-alts">
-        Ce que tu fais ici part au PC, et ce que tu fais ailleurs revient ici :
-        un quiz fini sur le PC se retrouve sur le téléphone, et l'inverse. Ça
-        part en quittant l'appli, à la fin d'un quiz ou d'une séance, et toutes
-        les 45 secondes. Le serveur garde les 30 dernières versions.
-      </div>
-      <button class="sync-now-btn" onclick="App._syncNow(true)">synchroniser maintenant</button>
-      ${secours}
-    ` : `
-      <div class="sync-alts">
-        Fusionne un fichier de sauvegarde depuis une clé USB, un dossier partagé ou
-        un nuage. Contrairement à l'import, ceci <strong>fusionne</strong> au lieu
-        d'écraser : rien n'est perdu des deux côtés.
-      </div>
-      <button class="sync-now-btn" onclick="App.syncFromFile()">fusionner un fichier…</button>
-      <button class="sync-now-btn" onclick="App.exportAllData()">exporter l'état fusionné</button>
-    `;
 
     const avert = fragile ? `
       <div class="sync-warn">
@@ -17439,45 +17404,83 @@ const KO_VOICES = [
         <a href="${esc(location.origin)}/?download=1" download="phonetique.html">télécharger phonetique.html</a>
       </div>` : '';
 
-    // Une barre d'adresse visible = raccourci, pas application installée.
-    const install = this._isStandalone()
-      ? `<div class="sync-alts" style="color:var(--text2)">✓ ouverte en application — pas de barre d'adresse</div>`
-      : (this._installPrompt
-          ? `<button class="sync-now-btn" onclick="App.installApp()">installer en vraie application</button>
-             <div class="sync-alts">supprime d'abord l'ancien raccourci de l'écran d'accueil</div>`
-          : (servedFromServer && window.isSecureContext
-              ? `<div class="sync-alts">Déjà installée, ou le navigateur ne propose pas l'installation ici. Sur Android, <code>chrome://webapks</code> liste les vraies applications installées.</div>`
-              : ''));
+    // Le bouton d'installation ne paraît que quand il peut quelque chose. Une
+    // barre d'adresse visible = raccourci, pas application installée : le
+    // menu du navigateur le propose quand même, d'où ce bouton-ci.
+    const install = this._installPrompt && !this._isStandalone()
+      ? `<button class="sync-now-btn" onclick="App.installApp()">installer en vraie application</button>
+         <div class="sync-alts">supprime d'abord l'ancien raccourci de l'écran d'accueil</div>`
+      : '';
+
+    const version = (() => {
+      const locale = this._versionLocale();
+      const serveur = this._versionServeur || '';
+      if (!locale) return `<div class="sync-status" style="opacity:0.7">Version : copie locale (ouverte sans serveur)</div>`;
+      const vieille = serveur && serveur !== locale;
+      return `<div class="sync-status" style="${vieille ? 'color:#FBBF24' : 'opacity:0.7'}">
+        Version : ${this._kdEsc(locale)}${vieille
+          ? ` — le PC en a une plus récente (${this._kdEsc(serveur)}). Ferme et rouvre l'appli.`
+          : ''}</div>`;
+    })();
+
+    const plus = `
+      <details class="sync-plus" ${this._syncPlus ? 'open' : ''} ontoggle="App._syncPlus = this.open">
+        <summary>plus d'options</summary>
+        <div class="sync-plus-corps">
+          <div class="sync-alts">
+            ${alts.length ? 'adresses de secours connues : ' + alts.map(esc).join(' · ') : 'aucune adresse de secours connue pour l\'instant'}
+            ${servedFromServer ? ' · cette page : ' + esc(location.origin) : ''}
+          </div>
+
+          <div class="sync-plus-titre">Revenir à une version</div>
+          <div class="sync-plus-rang">
+            <button class="sync-plus-btn" onclick="App.syncRestoreFromServer()">depuis le serveur…</button>
+            <button class="sync-plus-btn" onclick="App.syncRestoreFromFile()">depuis un fichier…</button>
+          </div>
+          <div class="sync-alts">Remplace tout ce qui est ici — une copie de l'état actuel est téléchargée d'abord. Le PC garde les 30 dernières versions.</div>
+
+          <div class="sync-plus-titre">Images</div>
+          <div class="sync-plus-rang">
+            <button class="sync-plus-btn" onclick="App.syncImagesUp(true)">envoyer</button>
+            <button class="sync-plus-btn" onclick="App.syncImagesExportFile()">exporter…</button>
+            <button class="sync-plus-btn" onclick="App.syncImagesImportFile()">importer…</button>
+          </div>
+          <div class="sync-alts">La synchro les envoie déjà seule. Le fichier sert à les emmener d'une adresse de l'appli à une autre : elles y sont liées.</div>
+
+          <div class="sync-plus-titre">Sans serveur</div>
+          <div class="sync-plus-rang">
+            <button class="sync-plus-btn" onclick="App.syncFromFile()">fusionner un fichier…</button>
+          </div>
+          <div class="sync-alts">Un export d'un autre appareil (Paramètres › Données › Exporter) : il est fusionné, rien n'est écrasé.</div>
+          ${servedFromServer && window.isSecureContext && !this._isStandalone() && !this._installPrompt
+            ? `<div class="sync-alts">Installation : si le navigateur ne la propose pas ici, l'appli est sans doute déjà installée. Sur Android, <code>chrome://webapks</code> liste les vraies applications.</div>`
+            : ''}
+        </div>
+      </details>`;
 
     return `<div class="sync-body">
       ${install}
-      <div class="sync-modes">
-        <button class="sync-mode-btn ${lan ? 'active' : ''}" onclick="App.setSyncMode('lan')">réseau local</button>
-        <button class="sync-mode-btn ${mode === 'file' ? 'active' : ''}" onclick="App.setSyncMode('file')">fichier partagé</button>
+      <input class="sync-url-input" id="syncUrl" value="${esc(cfg.url)}"
+             placeholder="adresse du PC — https://smac:8791" spellcheck="false"
+             aria-label="adresse du PC" onchange="App.setSyncUrl(this.value)">
+      ${migre ? `<div class="sync-alts" style="color:var(--text2)">
+        Cet appareil était en « sauvegarde » : il envoyait sans jamais rien
+        reprendre, et ce qui était fait ailleurs — un quiz sur le PC — n'arrivait
+        jamais ici. Il fusionne maintenant dans les deux sens.</div>` : ''}
+      <label class="sync-auto">
+        <input type="checkbox" ${cfg.auto ? 'checked' : ''} onchange="App.setSyncAuto(this.checked)">
+        synchro automatique
+      </label>
+      <div class="sync-alts">
+        Quiz, cartes et images voyagent dans les deux sens : en quittant
+        l'appli, à la fin d'un quiz et toutes les 45 secondes.
       </div>
-      ${bloc}
-      <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px">
-        <div class="sync-alts">
-          Les images sont liées à l'adresse d'où l'appli est ouverte. Pour les
-          emmener d'une adresse à une autre, passe par un fichier :
-        </div>
-        <button class="sync-now-btn" style="border-color:var(--text3);color:var(--text2);background:transparent"
-                onclick="App.syncImagesExportFile()">exporter les images vers un fichier</button>
-        <button class="sync-now-btn" style="border-color:var(--text3);color:var(--text2);background:transparent"
-                onclick="App.syncImagesImportFile()">importer des images depuis un fichier…</button>
-      </div>
+      <button class="sync-now-btn" onclick="App._syncNow(true)">synchroniser maintenant</button>
       <div class="sync-status" id="syncStatus">${this._syncStatusText()}</div>
-      ${(() => {
-        const locale = this._versionLocale();
-        const serveur = this._versionServeur || '';
-        if (!locale) return `<div class="sync-status" style="opacity:0.7">Version : copie locale (ouverte sans serveur)</div>`;
-        const vieille = serveur && serveur !== locale;
-        return `<div class="sync-status" style="${vieille ? 'color:#FBBF24' : 'opacity:0.7'}">
-          Version : ${this._kdEsc(locale)}${vieille
-            ? ` — le PC en a une plus récente (${this._kdEsc(serveur)}). Ferme et rouvre l'appli.`
-            : ''}</div>`;
-      })()}
+      <div class="sync-alts" id="syncImgInfo">images : vérification…</div>
+      ${version}
       ${avert}
+      ${plus}
     </div>`;
   },
 
@@ -17502,11 +17505,6 @@ const KO_VOICES = [
       : `${s.locales} image(s), toutes sauvegardées ✓${où}`;
   },
 
-  setSyncMode(mode) {
-    this._syncCfg.mode = mode === 'file' ? 'file' : 'lan';
-    this.saveSyncConfig();
-    this._syncRenderPanel();
-  },
   setSyncUrl(url) {
     url = String(url || '').trim().replace(/\/+$/, '');
     // Une adresse sans schéma ne part jamais : on complète plutôt que d'échouer.
@@ -17515,6 +17513,10 @@ const KO_VOICES = [
     this._syncCfg.alts = [];          // repartir de zéro : nouvelle cible
     this.saveSyncConfig();
     this._syncRenderPanel();
+    // Ce que faisait le bouton « tester » : une adresse qu'on vient de taper
+    // est essayée tout de suite, par une vraie synchro, et le toast dit ce
+    // qu'elle a donné.
+    if (url) this.testSync();
   },
   setSyncAuto(on) {
     this._syncCfg.auto = !!on;
