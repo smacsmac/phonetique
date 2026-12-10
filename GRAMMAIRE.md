@@ -9,7 +9,7 @@ Le Labo ──► La Grammaire
               ├─ Accueil       lancer un quiz, reprendre, tes points faibles
               ├─ Quiz          choix multiple → à écrire facile → moyen → difficile
               ├─ Résultats     tes réponses : en vert les justes, en rouge les erreurs
-              ├─ La carte      147 notions, A1 → B2, colorées selon ta maîtrise
+              ├─ La carte      149 notions, A1 → B2, colorées selon ta maîtrise
               ├─ Les notions   la liste, la recherche, une fiche par notion
               └─ Historique    trente jours d'activité, tes quiz, les phrases à corriger
 ```
@@ -275,16 +275,22 @@ par notion : la maîtrise ne change pas, le fichier ne grossit pas sans fin.
 
 | niveau | | notions | phrases |
 |---|---|---|---|
-| A1 | Découverte | 39 | 602 |
-| A2 | Survie | 38 | 598 |
-| B1 | Seuil | 38 | 584 |
-| B2 | Avancé | 32 | 488 |
-| | **total** | **147** | **2 272** |
+| A1 | Découverte | 39 | 1 183 |
+| A2 | Survie | 38 | 1 162 |
+| B1 | Seuil | 39 | 1 184 |
+| B2 | Avancé | 33 | 996 |
+| | **total** | **149** | **4 525** |
 
 Les phrases se répartissent à peu près également entre **faciles**,
-**moyennes** et **difficiles** (756 / 742 / 774). Elles parlent de la vie de
-tous les jours, au Québec comme en France — dollars, chalet et motoneige
-compris.
+**moyennes** et **difficiles** (1 507 / 1 491 / 1 527), une trentaine par
+notion : une séance de 10 questions n'en voit qu'un tiers. Elles parlent de la
+vie de tous les jours, au Québec comme en France — dollars, chalet et
+motoneige compris.
+
+Deux notions transversales visent les fautes d'examen les plus courantes :
+**les homophones grammaticaux** (B1 : a/à, et/est, son/sont, on/ont,
+ces/ses/c'est/s'est, ou/où, -er/-é/-ez…) et **faire faire** (B2 : faire
+réparer, se faire voler, laisser + infinitif, fait invariable).
 
 ### Le format d'une phrase
 

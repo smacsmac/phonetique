@@ -23,7 +23,7 @@ L'autre appli n'écrit jamais dans les données de Phonétique, et Phonétique
 n'écrit jamais dans la boîte. Personne ne peut abîmer les données de l'autre.
 
 Phonétique relève la boîte toute seule, sans rien demander, chaque fois que tu
-arrives sur la liste des livres de La Récolte (`index.html:27131`).
+arrives sur la liste des livres de La Récolte (`index.html:29414`).
 
 ---
 
@@ -139,7 +139,7 @@ Le serveur les sert dès qu'elles y sont — il relit le dossier à chaque deman
 
 | Champ | Obligatoire | Ce que c'est |
 |---|---|---|
-| `id` | **oui** | Identifiant stable, propre à l'autre appli. Chaîne non vide. Phonétique le préfixe de `bd:` chez lui (`index.html:27141`), donc `tintin-lune` devient `bd:tintin-lune`. Il doit **ne jamais changer** pour un même livre : c'est lui qui dit « c'est le même ». |
+| `id` | **oui** | Identifiant stable, propre à l'autre appli. Chaîne non vide. Phonétique le préfixe de `bd:` chez lui (`index.html:29424`), donc `tintin-lune` devient `bd:tintin-lune`. Il doit **ne jamais changer** pour un même livre : c'est lui qui dit « c'est le même ». |
 | `titre` | non, mais sans lui la ligne reste sans nom | Le titre affiché. Un titre vide ne remplace pas celui déjà en place. |
 | `couverture` | non | Le **nom de fichier** de l'image, pas une URL, pas des données. |
 | `at` | fortement conseillé | Millisecondes depuis 1970 (`Date.now()`), au moment où l'autre appli a modifié cette entrée. |
@@ -152,7 +152,7 @@ pour tes propres besoins.
 
 C'est le seul garde-fou contre l'écrasement. Phonétique garde pour chaque livre
 reçu le `at` de la dernière relève appliquée (`bdAt`), et **ignore une entrée
-dont le `at` n'a pas monté** (`index.html:27182`).
+dont le `at` n'a pas monté** (`index.html:29465`).
 
 Conséquence pratique : si tu redéposes dix fois le même catalogue avec le même
 `at`, Phonétique ne touche à rien les neuf fois suivantes. Si tu corriges un
@@ -176,7 +176,7 @@ C'est le point le plus important de cette fiche.
 | `d` et `f` (début et fin de lecture) | **toi, à la main** dans Phonétique |
 
 La relève est donc **champ par champ**, jamais un remplacement en bloc
-(`index.html:27143-27201`). Un livre qui arrive pour la première fois est créé
+(`index.html:29426-29484`). Un livre qui arrive pour la première fois est créé
 avec `mots: 0` et des dates posées sur le **mois courant** — à toi de les
 corriger ensuite, en touchant la couverture dans la chronologie.
 
@@ -217,7 +217,7 @@ entrées sont permises.
 
 À la relève, Phonétique télécharge chaque image manquante, la **réduit à 192 px
 de large** et la garde en `data:` dans le navigateur
-(`index.html:27205-27218`, `_kdShrinkCover` en `index.html:26735`). C'est le même
+(`index.html:29488-29501`, `_kdShrinkCover` en `index.html:29018`). C'est le même
 chemin que les vignettes de la liseuse.
 
 Donc :
@@ -239,8 +239,8 @@ PNG. Inutile de viser une taille précise.
 ## 8. Voir ou cacher les bandes dessinées
 
 Les livres venus de la boîte portent un marqueur `source: 'bd'`. La chronologie
-a un bouton qui les montre ou les cache (`index.html:27258`,
-`index.html:27372`) :
+a un bouton qui les montre ou les cache (`index.html:29541`,
+`index.html:29655`) :
 
 - il n'apparaît **que s'il y a au moins une bande dessinée** ;
 - allumé par défaut ;
