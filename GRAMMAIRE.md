@@ -275,15 +275,15 @@ par notion : la maîtrise ne change pas, le fichier ne grossit pas sans fin.
 
 | niveau | | notions | phrases |
 |---|---|---|---|
-| A1 | Découverte | 39 | 1 183 |
-| A2 | Survie | 38 | 1 162 |
-| B1 | Seuil | 39 | 1 184 |
-| B2 | Avancé | 33 | 996 |
-| | **total** | **149** | **4 525** |
+| A1 | Découverte | 39 | 1 961 |
+| A2 | Survie | 38 | 1 922 |
+| B1 | Seuil | 39 | 1 962 |
+| B2 | Avancé | 33 | 1 656 |
+| | **total** | **149** | **7 501** |
 
 Les phrases se répartissent à peu près également entre **faciles**,
-**moyennes** et **difficiles** (1 507 / 1 491 / 1 527), une trentaine par
-notion : une séance de 10 questions n'en voit qu'un tiers. Elles parlent de la
+**moyennes** et **difficiles** (2 547 / 2 531 / 2 423), une cinquantaine par
+notion : une séance de 10 questions n'en voit qu'un cinquième. Elles parlent de la
 vie de tous les jours, au Québec comme en France — dollars, chalet et
 motoneige compris.
 
