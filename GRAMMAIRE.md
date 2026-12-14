@@ -174,7 +174,21 @@ mais la réponse reste fausse : c'est justement ce qu'on veut apprendre à voir.
   donner ne compte pas : ce n'est pas toi qui t'es trompé. **Rétablir la
   phrase**, dans les résultats ou sur la fiche de la notion, la fait revenir.
 
-Les deux se retrouvent dans **Historique › Phrases à corriger**. **Copier la
+### Réécrire l'indice
+
+L'indice entre parenthèses à côté du trou — *(partir · futur simple)*,
+*(à moi)*, *(un ou une)* — se touche pendant le quiz, avant comme après la
+réponse. Un petit crayon ✎ le suit ; sur une phrase sans indice, le crayon
+seul permet d'en ajouter un. Une fenêtre s'ouvre avec la phrase et l'indice
+actuel, à modifier ou compléter à ta guise : **Enregistrer** (ou Entrée), et
+le nouvel indice s'affiche **pour cette phrase, chaque fois qu'elle
+reviendra**, sur tous tes appareils. Un champ vide n'affiche plus rien.
+Un indice réécrit s'affiche en bleu. La même fenêtre montre l'indice
+d'origine, avec **Rétablir**. Écrire exactement l'indice d'origine revient
+aussi à le rétablir.
+
+Phrases signalées, variantes acceptées et indices réécrits se retrouvent
+dans **Historique › Phrases à corriger**. **Copier la
 liste** les met en texte, avec la notion, la réponse et l'indice de chaque
 phrase : c'est ce qu'il faut transmettre pour corriger la banque elle-même,
 sans envoyer tout ton fichier de données. Une phrase corrigée revient ensuite
@@ -259,7 +273,8 @@ Tes progrès voyagent avec le reste, dans `phonetique-donnees.json`, sous la cl�
   quittes l'écran des résultats, et sur le portable à sa synchro suivante —
   au plus tard en revenant à l'appli.
 - Voyagent aussi : l'historique des quiz, les phrases signalées, les
-  variantes acceptées, les phrases ajoutées par l'IA.
+  variantes acceptées, les indices réécrits, les phrases ajoutées par l'IA.
+  Pour un indice réécrit sur deux appareils, le plus récent gagne.
 - **Restent sur chaque appareil** : les réglages du quiz (nombre de
   questions, niveaux, tirage, « toujours écrire »).
 - **Paramètres › Données › Exporter / Importer** emportent la grammaire comme
