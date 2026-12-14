@@ -5463,6 +5463,28 @@ button { font-family: var(--font-body); -webkit-tap-highlight-color: transparent
   font-family: var(--font-body); font-size: 0.6em; font-style: italic; font-weight: 500;
   color: var(--gm-papier-doux); margin: 0 1px 0 4px; white-space: nowrap; vertical-align: 0.12em;
 }
+.gm-ind-btn {
+  background: none; border: none; padding: 2px 4px; margin-left: 2px; border-radius: 7px;
+  cursor: pointer; line-height: inherit; transition: background 0.15s;
+}
+.gm-ind-btn:hover, .gm-ind-btn:focus-visible { background: rgba(108, 127, 242, 0.12); outline: none; }
+.gm-ind-btn.perso { color: var(--gm-encre2); }
+.gm-ind-crayon { font-style: normal; font-size: 0.95em; margin-left: 3px; opacity: 0.45; }
+.gm-ind-btn:hover .gm-ind-crayon { opacity: 0.9; }
+.gm-ind-btn.vide .gm-ind-crayon { margin-left: 0; opacity: 0.3; }
+.gm-ind-apercu {
+  font-family: var(--gm-serif); font-size: 18px; line-height: 1.6; margin: 6px 0 12px;
+  padding: 12px 14px; border-radius: 12px; background: var(--gm-papier); color: var(--gm-papier-txt);
+}
+.gm-ind-apercu .gm-ind { font-size: 0.75em; }
+.gm-ind-trou { letter-spacing: 1px; color: var(--gm-papier-doux); }
+.gm-ind-champ {
+  width: 100%; padding: 12px 14px; border-radius: 12px; font: 500 16px var(--font-body);
+  background: var(--surface); color: var(--text); border: 1px solid var(--border-bright); outline: none;
+}
+.gm-ind-champ:focus { border-color: var(--gm-encre2); }
+.gm-ind-modale .gm-note { margin-top: 10px; }
+.gm-ind-orig { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
 .gm-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
 .gm-opt {
@@ -15647,7 +15669,17 @@ Object.assign(GM_APP, {
 
   // L'indice affiché : l'infinitif, complété du temps visé quand la notion
   // en impose un. Sans lui, « Demain, je ___ (partir) » admet trois temps.
+  // Un indice réécrit par l'élève passe avant celui de la banque, pour
+  // cette phrase seulement ; une chaîne vide n'affiche plus rien.
   _gmIndice(it) {
+    const p = this._gmIndicePerso(it.key);
+    return p !== null ? p : this._gmIndiceBanque(it);
+  },
+  _gmIndicePerso(key) {
+    const p = this._gm && this._gm.indices && this._gm.indices[key];
+    return p && typeof p.v === 'string' ? p.v : null;
+  },
+  _gmIndiceBanque(it) {
     let ind = it.ind || '';
     if (ind === '-') return '';
     const t = this._gmTopic(it.t);
@@ -15677,6 +15709,7 @@ Object.assign(GM_APP, {
       retraits: obj(g.retraits),
       signal: obj(g.signal),
       variantes: obj(g.variantes),
+      indices: obj(g.indices),
       extra: obj(g.extra),
       prefs,
     };
@@ -16157,6 +16190,21 @@ Object.assign(GM_APP, {
     else { q.apres = m; this._gmQSauver(); this._gmRenderQuestion(); }
   },
 
+  // Réécrire l'indice d'une phrase : il reste pour les prochaines fois et
+  // voyage avec la synchro. null, ou le texte de la banque, rétablit
+  // l'indice d'origine.
+  gmIndiceFixer(key, v) {
+    const it = this._gmItem(key);
+    if (!it) return;
+    if (v !== null) {
+      v = String(v || '').replace(/[()]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
+      if (v === this._gmIndiceBanque(it)) v = null;
+    }
+    if (v === null && !this._gm.indices[key]) return;
+    this._gm.indices[key] = { v, at: Date.now() };
+    this._gmSave();
+  },
+
   // Signaler une phrase bancale : elle ne revient plus, et la réponse qu'on
   // vient d'y donner ne compte pas — ce n'est pas l'élève qui s'est trompé.
   gmSignaler(key, ts) {
@@ -16202,7 +16250,7 @@ Object.assign(GM_APP, {
     if (!this._gm) this._gmLoad();
     const g = this._gm;
     return { journal: g.journal, base: g.base, quiz: g.quiz, retraits: g.retraits,
-             signal: g.signal, variantes: g.variantes, extra: g.extra };
+             signal: g.signal, variantes: g.variantes, indices: g.indices, extra: g.extra };
   },
 
   // Fusion : les réponses s'additionnent (une réponse est un fait, daté),
@@ -16258,6 +16306,13 @@ Object.assign(GM_APP, {
       if (!cur) { g.variantes[k] = a; change = true; continue; }
       for (const v of a.v) if (!cur.v.includes(v)) { cur.v.push(v); change = true; }
       if ((a.at || 0) > (cur.at || 0)) cur.at = a.at;
+    }
+    // Un indice réécrit : le plus récent gagne, y compris un retour à
+    // l'indice de la banque (v: null), qui doit voyager lui aussi.
+    for (const [k, p] of Object.entries(r.indices || {})) {
+      if (!p || typeof p !== 'object' || !(typeof p.v === 'string' || p.v === null)) continue;
+      const cur = g.indices[k];
+      if (!cur || (p.at || 0) > (cur.at || 0)) { g.indices[k] = p; change = true; }
     }
     for (const [tid, liste] of Object.entries(r.extra || {})) {
       if (!Array.isArray(liste)) continue;
@@ -17299,7 +17354,11 @@ Object.assign(GM_APP, {
     } else {
       trou = `<span class="gm-trou faux"><s>${r.v.trim() ? E(r.v.trim()) : '…'}</s></span><span class="gm-trou juste corrige">${vide(it.rep[0])}</span>`;
     }
-    const phrase = `${E(it.avant)}${trou}${ind ? `<span class="gm-ind">(${E(ind)})</span>` : ''}${E(it.apres)}`;
+    // L'indice se touche pour le réécrire ; sans indice, un crayon discret
+    // permet d'en ajouter un.
+    const crayon = `<i class="gm-ind-crayon" aria-hidden="true">✎</i>`;
+    const indBtn = `<button class="gm-ind gm-ind-btn${ind ? '' : ' vide'}${this._gmIndicePerso(it.key) !== null ? ' perso' : ''}" onclick="App.gmIndiceEditer()" title="${ind ? 'Modifier l’indice' : 'Ajouter un indice'}" aria-label="${ind ? 'Modifier l’indice' : 'Ajouter un indice'}">${ind ? `(${E(ind)})` : ''}${crayon}</button>`;
+    const phrase = `${E(it.avant)}${trou}${indBtn}${E(it.apres)}`;
     let options = '';
     if (q.choix) {
       const bonnes = new Set(this._gmAcceptees(it).map(x => this._gmNorm(x)));
@@ -17764,6 +17823,61 @@ Object.assign(GM_APP, {
     // Le retour d'Android la ferme : _NAV_MODALES la connaît.
   },
 
+  // ── L'indice, réécrit à la main ─────────────────────────────
+  gmIndiceEditer() {
+    const Q = this._gmQ, q = Q && Q.qs[Q.i];
+    const it = q && this._gmItem(q.k);
+    if (!it) return;
+    const E = s => this._gmE(s);
+    const actuel = this._gmIndice(it), banque = this._gmIndiceBanque(it);
+    const perso = this._gmIndicePerso(it.key) !== null;
+    this._gmFermerModale();
+    const fond = document.createElement('div');
+    fond.className = 'gm-modale-fond';
+    fond.onclick = e => { if (e.target === fond) this._gmFermerModale(); };
+    fond.innerHTML = `<div class="gm-modale gm-ind-modale" role="dialog" aria-label="L’indice">
+      <div class="gm-modale-tete"><h2>L’indice de cette phrase</h2><button class="gm-x" onclick="App._gmFermerModale()">✕</button></div>
+      <div class="gm-modale-corps">
+        <p class="gm-ind-apercu">${E(it.avant)}<span class="gm-ind-trou">____</span><span class="gm-ind" id="gmIndApercu">${actuel ? '(' + E(actuel) + ')' : ''}</span>${E(it.apres)}</p>
+        <input id="gmIndChamp" class="gm-ind-champ" type="text" maxlength="120" autocomplete="off" spellcheck="false" enterkeyhint="done"
+          placeholder="Par exemple : partir · futur" value="${E(actuel)}">
+        <p class="gm-note">Ce que tu écris ici s’affichera entre parenthèses à côté du trou, chaque fois que cette phrase reviendra — aussi sur tes autres appareils. Laisse vide pour ne plus rien afficher.</p>
+        ${perso ? `<p class="gm-note gm-ind-orig">Indice d’origine : ${banque ? '<b>(' + E(banque) + ')</b>' : '<i>aucun</i>'} <button class="gm-lien" onclick="App._gmIndiceValider(null)">Rétablir</button></p>` : ''}
+      </div>
+      <div class="gm-modale-pied">
+        <button class="gm-btn2" onclick="App._gmFermerModale()">Annuler</button>
+        <button class="gm-go" onclick="App._gmIndiceValider()">Enregistrer</button>
+      </div></div>`;
+    document.body.appendChild(fond);
+    const ch = fond.querySelector('#gmIndChamp'), ap = fond.querySelector('#gmIndApercu');
+    ch.oninput = () => { const v = ch.value.replace(/[()]/g, '').replace(/\s+/g, ' ').trim(); ap.textContent = v ? '(' + v + ')' : ''; };
+    ch.onkeydown = e => {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); this._gmIndiceValider(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this._gmFermerModale(); }
+    };
+    this._gmIndiceCle = it.key;
+    setTimeout(() => { ch.focus(); ch.setSelectionRange(ch.value.length, ch.value.length); }, 60);
+  },
+
+  // undefined : le texte du champ ; null : l'indice de la banque.
+  _gmIndiceValider(v) {
+    const key = this._gmIndiceCle;
+    if (v === undefined) { const ch = document.getElementById('gmIndChamp'); if (!ch) return; v = ch.value; }
+    const avant = this._gmIndicePerso(key);
+    this.gmIndiceFixer(key, v);
+    const apres = this._gmIndicePerso(key);
+    this._gmFermerModale();
+    if (avant !== apres) this.showToast(apres === null ? 'Indice d’origine rétabli' : 'Indice enregistré — il restera pour cette phrase');
+    if (this._gmVue === 'quiz') {
+      // Redessiner sans perdre ce qui était déjà tapé dans le champ.
+      const ch = document.getElementById('gmChamp');
+      const tape = ch && ch.tagName === 'INPUT' ? ch.value : null;
+      this._gmRenderQuestion();
+      const neuf = document.getElementById('gmChamp');
+      if (tape && neuf && neuf.tagName === 'INPUT') { neuf.value = tape; this._gmAjuster(neuf); }
+    } else this.renderGrammaire();
+  },
+
   _gmFermerModale() {
     document.querySelectorAll('.gm-modale-fond').forEach(m => m.remove());
   },
@@ -18072,12 +18186,14 @@ Object.assign(GM_APP, {
       .sort((a, b) => (a[1].at || 0) - (b[1].at || 0)).map(([k]) => k);
     const vars = Object.entries(this._gm.variantes || {}).filter(([, a]) => a && Array.isArray(a.v) && a.v.length)
       .sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
-    return { sig, vars };
+    const inds = Object.entries(this._gm.indices || {}).filter(([, p]) => p && typeof p.v === 'string')
+      .sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+    return { sig, vars, inds };
   },
 
   _gmCorrectionsHTML() {
-    const { sig, vars } = this._gmCorrections();
-    if (!sig.length && !vars.length) return '';
+    const { sig, vars, inds } = this._gmCorrections();
+    if (!sig.length && !vars.length && !inds.length) return '';
     const E = s => this._gmE(s);
     const ligne = (key, extra, action) => {
       const it = this._gmItem(key);
@@ -18090,25 +18206,27 @@ Object.assign(GM_APP, {
     };
     return `
         <section class="gm-bloc">
-          <div class="gm-bloc-tete"><h2>Phrases à corriger</h2><span class="gm-compte">${sig.length + vars.length}</span></div>
-          <p class="gm-note">Les phrases que tu as signalées, et les réponses que tu as fait accepter. Copie la liste pour la transmettre : la banque sera corrigée dans une prochaine version.</p>
+          <div class="gm-bloc-tete"><h2>Phrases à corriger</h2><span class="gm-compte">${sig.length + vars.length + inds.length}</span></div>
+          <p class="gm-note">Les phrases que tu as signalées, les réponses que tu as fait accepter et les indices que tu as réécrits. Copie la liste pour la transmettre : la banque sera corrigée dans une prochaine version.</p>
           ${sig.map(k => ligne(k, ' · 🚩 signalée', `<button class="gm-lien" onclick="App.gmSignaler('${k}')">Rétablir</button>`)).join('')}
           ${vars.map(([k, a]) => ligne(k, ' · acceptée aussi : ' + a.v.map(v => '« ' + E(v) + ' »').join(', '), '')).join('')}
+          ${inds.map(([k, p]) => ligne(k, ' · ✎ indice : ' + (p.v ? '« ' + E(p.v) + ' »' : 'aucun'), `<button class="gm-lien" onclick="App._gmIndiceCle='${k}'; App._gmIndiceValider(null)">Rétablir</button>`)).join('')}
           <button class="gm-btn2 plein" onclick="App.gmCopierCorrections()">Copier la liste</button>
         </section>`;
   },
 
   gmCopierCorrections() {
-    const { sig, vars } = this._gmCorrections();
+    const { sig, vars, inds } = this._gmCorrections();
     const brut = key => {
       const it = this._gmItem(key);
       if (!it) return key + ' (phrase retirée)';
-      const ind = this._gmIndice(it);
+      const ind = this._gmIndiceBanque(it);
       return key.split(':')[0] + ' · ' + it.avant + '[' + it.rep.join('/') + ']' + it.apres + (ind ? '  (indice : ' + ind + ')' : '');
     };
     const l = ['Phonétique · La Grammaire — phrases à corriger', ''];
     if (sig.length) l.push('Signalées :', ...sig.map(k => '- ' + brut(k)), '');
     if (vars.length) l.push('Réponses acceptées en plus :', ...vars.map(([k, a]) => '- ' + brut(k) + '  → ' + a.v.map(v => '« ' + v + ' »').join(', ')), '');
+    if (inds.length) l.push('Indices réécrits :', ...inds.map(([k, p]) => '- ' + brut(k) + '  → ' + (p.v ? '« ' + p.v + ' »' : 'aucun indice')), '');
     const texte = l.join('\n').replace(/\u00A0/g, ' ').trim();
     const repli = () => {
       const ta = document.createElement('textarea');
