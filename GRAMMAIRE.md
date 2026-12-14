@@ -5,7 +5,7 @@ des **quiz** qui montent en difficulté avec toi, une **leçon** par notion, et
 une **carte** où chaque notion est une cellule qui passe du rouge au vert.
 
 ```
-Le Labo ──► La Grammaire
+Accueil ──► La Grammaire
               ├─ Accueil       lancer un quiz, reprendre, tes points faibles
               ├─ Quiz          choix multiple → à écrire facile → moyen → difficile
               ├─ Résultats     tes réponses : en vert les justes, en rouge les erreurs
@@ -20,7 +20,9 @@ Le Labo ──► La Grammaire
 
 ## Où la trouver
 
-**Le Labo › La Grammaire**, la tuile 🧠 à côté de La Récolte.
+**Accueil › La Grammaire**, la tuile 🧠 entre Mot en focus et La Récolte.
+Depuis Le Grenier, Mot en focus ou La Récolte, c'est aussi le cerveau bleu
+de leur en-tête ; en retour, l'en-tête de la Grammaire mène à chacun des trois.
 
 Pour l'ouvrir directement au lancement : **Paramètres › Écran de démarrage ›
 La Grammaire**.

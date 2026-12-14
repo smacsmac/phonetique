@@ -39,7 +39,7 @@ Phonétique sur le PC, à côté de `index.html` :
 | `My Clippings.txt` | `documents\` |
 | `vocab.db` | `system\vocabulary\` — **dossier masqué**, à afficher dans l'Explorateur |
 
-Puis, dans l'appli : **Le Labo › La Récolte › Depuis le serveur**. C'est tout.
+Puis, dans l'appli : **Accueil › La Récolte › Depuis le serveur**. C'est tout.
 À la semaine suivante, tu remplaces les deux fichiers et tu réappuies.
 
 ### Le faire en un double-clic
@@ -137,7 +137,7 @@ Rien ne disparaît vraiment : **Afficher les mots traités** remet les mots
 Les trois vues — livres, mots d'un livre, carnet — sont des étapes de
 navigation à part entière. Le bouton Retour de l'appli comme le geste d'Android
 remontent donc **d'un cran**, et non de l'écran entier : depuis les mots d'un
-livre, tu reviens à la liste des livres, pas au Labo.
+livre, tu reviens à la liste des livres, pas à l'accueil.
 
 ## Le carnet d'un livre
 

@@ -199,7 +199,7 @@ rapporter le résultat.
 ## Les fichiers de la liseuse
 
 Dépose `My Clippings.txt` et `vocab.db` à côté de `index.html` : le serveur les
-recense sur `/kindle`, et **Le Labo › La Récolte › Depuis le serveur** met tes
+recense sur `/kindle`, et **Accueil › La Récolte › Depuis le serveur** met tes
 mots surlignés à jour sans rien téléverser depuis le téléphone.
 
 Le serveur ne publie que les fichiers qu'il a lui-même recensés, jamais un
