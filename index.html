@@ -5553,9 +5553,9 @@ button { font-family: var(--font-body); -webkit-tap-highlight-color: transparent
 
 /* ── Le clavier de l'appli, dans tous les champs ───────────────
    Le même que celui du quiz, avec majuscules, chiffres et symboles, et une
-   barre : ranger le clavier, déplacer le curseur, ou passer au clavier du
-   téléphone. Ouvert, il pousse l'appli au-dessus de lui comme le ferait
-   celui d'Android : #app raccourcit, les fenêtres remontent. */
+   barre : ranger le clavier, déplacer le curseur. Ouvert, il pousse
+   l'appli au-dessus de lui comme le ferait celui d'Android : #app
+   raccourcit, les fenêtres remontent. */
 .cv-clavier { z-index: 1100; }
 .cv-clavier[hidden] { display: none !important; }
 body.cv-ouvert #app { height: calc(100% - var(--cv-h, 0px)); }
@@ -5570,8 +5570,6 @@ body.cv-ouvert .toast-msg, body.cv-ouvert .gm-annuler { bottom: calc(var(--cv-h,
 }
 .cv-clavier .cv-barre .gm-touche svg { width: 20px; height: 20px; }
 .cv-clavier .cv-barre .gm-touche.appui { background: var(--surface2); color: var(--text); }
-.cv-barre-vide { flex: 1; }
-.cv-o-systeme span { white-space: nowrap; }
 .cv-clavier .gm-touche { font-size: 20px; }
 .cv-clavier .gm-t-fn, .cv-clavier .cv-t-ponct { background: var(--surface2); color: var(--text2); }
 .cv-clavier .gm-t-fn { flex-grow: 1.45; font: 600 15px var(--font-body); }
@@ -18410,8 +18408,9 @@ Réponds UNIQUEMENT par un tableau JSON, sans texte autour :
 //
 // Paramètres › Apparence › Clavier de l'appli — activé par défaut. Éteint,
 // le clavier du téléphone revient partout, quiz compris. Un ordinateur
-// garde toujours son vrai clavier. Et la touche « Clavier du téléphone »
-// le rappelle pour un champ, le temps d'y écrire (emoji, dictée, coréen…).
+// garde toujours son vrai clavier. Allumé, celui d'Android n'est jamais
+// appelé — et s'il se montre quand même (Android le rouvre parfois de lui-
+// même, au retour dans l'appli), on le renvoie : voir _cvGarder.
 //
 // Le quiz de grammaire garde son champ dessiné et son clavier à lui (la
 // grande touche Vérifier) ; les deux partagent _clavierBrancher : l'appui,
@@ -18445,16 +18444,25 @@ const CV_APP = {
   },
 
   // inputmode="none" : le navigateur garde le champ, sans clavier du système.
+  // virtualkeyboardpolicy="manual" en plus : ni le toucher ni le focus ne
+  // l'appellent, et navigator.virtualKeyboard.hide() peut le renvoyer.
   // Le réglage d'origine est gardé de côté (data-cv-im) pour être rendu.
   _cvPreparer(el) {
-    if (el.dataset.cvIm === undefined) el.dataset.cvIm = el.getAttribute('inputmode') || '';
+    if (el.dataset.cvIm === undefined) {
+      el.dataset.cvIm = el.getAttribute('inputmode') || '';
+      el.dataset.cvVk = el.getAttribute('virtualkeyboardpolicy') || '';
+    }
     if (el.getAttribute('inputmode') !== 'none') el.setAttribute('inputmode', 'none');
+    if (el.getAttribute('virtualkeyboardpolicy') !== 'manual') el.setAttribute('virtualkeyboardpolicy', 'manual');
   },
   _cvRestaurer(el) {
     if (!el || el.dataset.cvIm === undefined) return;
     if (el.dataset.cvIm) el.setAttribute('inputmode', el.dataset.cvIm);
     else el.removeAttribute('inputmode');
+    if (el.dataset.cvVk) el.setAttribute('virtualkeyboardpolicy', el.dataset.cvVk);
+    else el.removeAttribute('virtualkeyboardpolicy');
     delete el.dataset.cvIm;
+    delete el.dataset.cvVk;
   },
 
   _cvNumerique(el) {
@@ -18472,12 +18480,12 @@ const CV_APP = {
     document.addEventListener('pointerdown', e => {
       if (!this._cvActif()) return;
       const el = this._cvChamp(e.target);
-      if (el && !el.dataset.cvSysteme) this._cvPreparer(el);
+      if (el) this._cvPreparer(el);
     }, true);
     document.addEventListener('focusin', e => {
       const el = this._cvChamp(e.target);
       if (!el) return;
-      if (!this._cvActif() || el.dataset.cvSysteme) { if (this._cvEl) this._cvFermer(); return; }
+      if (!this._cvActif()) { if (this._cvEl) this._cvFermer(); return; }
       this._cvPreparer(el);
       this._cvOuvrir(el);
     }, true);
@@ -18487,13 +18495,122 @@ const CV_APP = {
       // Le temps de voir où va le focus : d'un champ à l'autre, le clavier reste.
       setTimeout(() => {
         if (document.activeElement === el && el.isConnected) return;
-        delete el.dataset.cvSysteme;
+        if (this._cvRebondEl === el) return;   // il revient tout de suite
         if (this._cvEl === el) this._cvFermer();
       }, 0);
     }, true);
     // Le curseur déplacé au doigt : début de phrase ou pas, la majuscule suit.
     document.addEventListener('selectionchange', () => { if (this._cvEl) this._cvMajAutoMaj(); });
     this._cvSurveiller();
+    this._cvGarder();
+  },
+
+  // ── Le clavier du téléphone, tenu à l'écart ─────────────────
+  // inputmode="none" suffit d'ordinaire. Mais Android rouvre parfois son
+  // clavier de lui-même : quand on revient dans l'appli par l'écran
+  // d'accueil, il le remontre pour le champ qui avait le focus, sans rien
+  // demander à la page. Deux gardes :
+  //  · en quittant l'appli, le champ lâche le focus (le carnet s'enregistre,
+  //    le clavier se range) : au retour, il n'y a rien à servir ;
+  //  · si le clavier du système se montre malgré tout, l'écran visible
+  //    rapetisse (visualViewport) : on le renvoie — par
+  //    navigator.virtualKeyboard.hide() d'abord, sinon en ôtant le focus au
+  //    champ le temps qu'il se range, puis en le lui rendant, curseur compris.
+  _cvGarder() {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'hidden' || !this._cvActif()) return;
+      const el = this._cvChamp(document.activeElement);
+      if (el) el.blur();
+      if (this._cvEl) this._cvFermer();
+    });
+    const voir = () => this._cvGuetter();
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', voir);
+    window.addEventListener('resize', voir);
+    try { if (navigator.virtualKeyboard) navigator.virtualKeyboard.addEventListener('geometrychange', voir); } catch (e) {}
+    this._cvHautRef = this._cvHautVisible();
+    this._cvLargeRef = window.innerWidth;
+  },
+
+  _cvHautVisible() {
+    const vv = window.visualViewport;
+    return Math.min(window.innerHeight, vv ? vv.height : Infinity);
+  },
+
+  // Le clavier du système mange le bas de l'écran : la partie visible de la
+  // page (ou la fenêtre entière, selon le navigateur) perd plus de 120 px.
+  _cvSystemeLa() {
+    const vv = window.visualViewport;
+    if (vv && vv.scale > 1.05) return false;   // un zoom, pas un clavier
+    const S = 120;
+    if (vv && window.innerHeight - vv.height > S) return true;
+    try {
+      const vk = navigator.virtualKeyboard;
+      if (vk && vk.boundingRect && vk.boundingRect.height > S) return true;
+    } catch (e) {}
+    return this._cvLargeRef === window.innerWidth && this._cvHautRef - this._cvHautVisible() > S;
+  },
+
+  // À chaque changement de taille. Sans champ au focus, aucun clavier n'est
+  // possible : la hauteur du moment sert de mesure (écran partagé, rotation).
+  // Avec un champ, on attend que l'écran se pose avant de regarder.
+  _cvGuetter() {
+    if (this._cvRebondEl) return;
+    if (!this._cvChamp(document.activeElement)) {
+      this._cvHautRef = this._cvHautVisible();
+      this._cvLargeRef = window.innerWidth;
+      return;
+    }
+    if (!this._cvActif()) return;
+    clearTimeout(this._cvGuetT);
+    this._cvGuetT = setTimeout(() => this._cvRenvoyer(), 180);
+  },
+
+  _cvRenvoyer() {
+    const el = this._cvChamp(document.activeElement);
+    if (!el || !this._cvActif() || this._cvRebondEl || !this._cvSystemeLa()) return;
+    // Pas d'acharnement : s'il revient sans cesse, le champ lâche le focus.
+    const t = Date.now();
+    this._cvRenvois = (this._cvRenvois || []).filter(x => t - x < 6000);
+    this._cvRenvois.push(t);
+    if (this._cvRenvois.length > 3) {
+      this._cvRenvois = [];
+      el.blur();
+      if (this._cvEl) this._cvFermer();
+      return;
+    }
+    try { if (navigator.virtualKeyboard) navigator.virtualKeyboard.hide(); } catch (e) {}
+    clearTimeout(this._cvRenvoiT);
+    this._cvRenvoiT = setTimeout(() => {
+      if (document.activeElement === el && this._cvSystemeLa()) this._cvRebondir(el);
+    }, 250);
+  },
+
+  // Le focus s'en va le temps que le clavier du système se range, puis
+  // revient — sans geste du doigt, le navigateur ne le rappelle pas.
+  _cvRebondir(el) {
+    let sel = null;
+    if (el.isContentEditable) {
+      const s = getSelection();
+      if (s.rangeCount && el.contains(s.anchorNode)) sel = s.getRangeAt(0).cloneRange();
+    } else {
+      try { sel = [el.selectionStart, el.selectionEnd, el.selectionDirection]; } catch (e) {}
+    }
+    this._cvRebondEl = el;
+    el.blur();
+    setTimeout(() => {
+      this._cvRebondEl = null;
+      const ailleurs = document.activeElement && document.activeElement !== document.body && document.activeElement !== el;
+      if (!el.isConnected || ailleurs || !this._cvActif()) {
+        if (this._cvEl === el && document.activeElement !== el) this._cvFermer();
+        return;
+      }
+      if (document.activeElement === el) return;   // déjà repris au doigt
+      el.focus({ preventScroll: true });
+      try {
+        if (sel instanceof Range) { const s = getSelection(); s.removeAllRanges(); s.addRange(sel); }
+        else if (sel && sel[0] != null) el.setSelectionRange(sel[0], sel[1], sel[2] || 'none');
+      } catch (e) {}
+    }, 160);
   },
 
   // Chaque champ est préparé dès qu'il paraît : même un focus donné par le
@@ -18513,7 +18630,7 @@ const CV_APP = {
         const c = this._cvEl;
         if (c && !c.isConnected) {
           const a = this._cvChamp(document.activeElement);
-          if (a && !a.dataset.cvSysteme) this._cvOuvrir(a);
+          if (a) this._cvOuvrir(a);
           else this._cvFermer();
         }
       });
@@ -18522,7 +18639,7 @@ const CV_APP = {
   },
 
   _cvPreparerDans(n) {
-    const prep = x => { const el = this._cvChamp(x); if (el && !el.dataset.cvSysteme) this._cvPreparer(el); };
+    const prep = x => { const el = this._cvChamp(x); if (el) this._cvPreparer(el); };
     prep(n);
     if (n.querySelectorAll) n.querySelectorAll('input, textarea, [contenteditable]').forEach(prep);
   },
@@ -18546,7 +18663,7 @@ const CV_APP = {
       document.body.appendChild(cl);
       this._clavierBrancher(cl, {
         touche: k => this._cvTouche(k),
-        auRelacher: new Set(['entree', 'masquer', 'systeme']),
+        auRelacher: new Set(['entree', 'masquer']),
         repete: new Set(['retour', 'gauche', 'droite']),
         variantes: k => this._cvVariantes(k),
         accentuer: (k, v) => this._cvAccentuer(k, v),
@@ -18630,7 +18747,6 @@ const CV_APP = {
     masquer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
     gauche: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 6 9 12 15 18"/></svg>',
     droite: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>',
-    systeme: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 15h8"/></svg>',
   },
 
   _cvDessiner() {
@@ -18660,14 +18776,12 @@ const CV_APP = {
       }
       return `<button type="button" class="gm-touche${ponct ? ' cv-t-ponct' : ''}" data-k="${E(k)}">${E(k)}</button>`;
     };
-    const outil = (k, titre, txt) => `<button type="button" class="gm-touche cv-outil cv-o-${k}" data-k="${k}" aria-label="${titre}" title="${titre}">${S[k]}${txt ? `<span>${txt}</span>` : ''}</button>`;
+    const outil = (k, titre) => `<button type="button" class="gm-touche cv-outil cv-o-${k}" data-k="${k}" aria-label="${titre}" title="${titre}">${S[k]}</button>`;
     cl.innerHTML = `<div class="gm-clavier-in">
       <div class="gm-rangee cv-barre">
         ${outil('masquer', 'Ranger le clavier')}
         ${outil('gauche', 'Curseur à gauche')}
         ${outil('droite', 'Curseur à droite')}
-        <span class="cv-barre-vide"></span>
-        ${outil('systeme', 'Écrire ici avec le clavier du téléphone', 'Clavier du téléphone')}
       </div>
       ${this._CV_COUCHES[couche].map((l, i) => { ponct = i === 3; return `<div class="gm-rangee gm-rangee-${i + 1}">${l.map(touche).join('')}</div>`; }).join('')}
     </div>`;
@@ -18722,7 +18836,6 @@ const CV_APP = {
         this._cvFermer();
         el.blur();
         return;
-      case 'systeme': this._cvSysteme(el); return;
       case 'entree': this._cvEntree(el); return;
       case 'retour': this._cvEffacer(el); break;
       case 'gauche': case 'droite': this._cvDeplacer(el, k === 'gauche' ? -1 : 1); break;
@@ -18817,17 +18930,6 @@ const CV_APP = {
     if (el.form && el.form.requestSubmit) { el.form.requestSubmit(); return; }
     this._cvFermer();
     if (document.activeElement === el) el.blur();
-  },
-
-  // « Clavier du téléphone » : ce champ-ci, le temps d'y écrire, retrouve
-  // le clavier d'Android. On le rouvre dans le geste même (au relâcher de
-  // la touche), sans quoi le téléphone refuserait de montrer son clavier.
-  _cvSysteme(el) {
-    el.dataset.cvSysteme = '1';
-    this._cvRestaurer(el);
-    this._cvFermer();
-    el.blur();
-    el.focus({ preventScroll: true });
   },
 
   // ── La majuscule de début de phrase ─────────────────────────
