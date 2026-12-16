@@ -6,7 +6,7 @@ une **carte** où chaque notion est une cellule qui passe du rouge au vert.
 
 ```
 Accueil ──► La Grammaire
-              ├─ Accueil       lancer un quiz, reprendre, tes points faibles
+              ├─ Accueil       lancer un quiz, reprendre, tes favorites, tes points faibles
               ├─ Quiz          choix multiple → à écrire facile → moyen → difficile
               ├─ Résultats     tes réponses : en vert les justes, en rouge les erreurs
               ├─ La carte      149 notions, A1 → B2, colorées selon ta maîtrise
@@ -51,13 +51,17 @@ la réponse est « rien » (`∅`), qui restent en choix, et le passé simple
 
 Pour une notion précise (l'usage de *en* et *y*, par exemple) : ouvre-la depuis
 la carte ou la liste, puis **S'entraîner · 10 questions**. Le bloc **Mes points
-faibles** de l'accueil a son propre bouton, **Réviser mes points faibles**.
+faibles** de l'accueil a son propre bouton, **Réviser mes points faibles**, et
+le bloc **Mes notions favorites** le sien (voir plus bas).
 
 ### Pendant le quiz
 
 - **Sur un téléphone ou une tablette**, une réponse à écrire se tape sur le
   **clavier de l'appli**, aux couleurs du thème, en bas de l'écran — le
-  clavier du système ne s'ouvre plus. Il n'apparaît que le temps d'écrire :
+  clavier du système ne s'ouvre plus. C'est le réglage **Paramètres ›
+  Apparence › Clavier de l'appli**, activé par défaut, qui vaut pour toute
+  l'appli (voir [CLAVIER.md](CLAVIER.md)) ; éteint, la réponse se tape dans
+  un vrai champ avec le clavier du téléphone et la rangée d'accents. Il n'apparaît que le temps d'écrire :
   ni sur un choix multiple, ni sur la correction, ni sur les résultats, si
   bien que **Continuer** est toujours à découvert.
   - Pas de rangée d'accents : comme sur un téléphone, on **garde le doigt sur
@@ -182,7 +186,8 @@ L'indice entre parenthèses à côté du trou — *(partir · futur simple)*,
 *(à moi)*, *(un ou une)* — se touche pendant le quiz, avant comme après la
 réponse. Un petit crayon ✎ le suit ; sur une phrase sans indice, le crayon
 seul permet d'en ajouter un. Une fenêtre s'ouvre avec la phrase et l'indice
-actuel, à modifier ou compléter à ta guise : **Enregistrer** (ou Entrée), et
+actuel, à modifier ou compléter à ta guise — sur le téléphone, sur le
+**clavier de l'appli**, pas celui d'Android : **Enregistrer** (ou ⏎), et
 le nouvel indice s'affiche **pour cette phrase, chaque fois qu'elle
 reviendra**, sur tous tes appareils. Un champ vide n'affiche plus rien.
 Un indice réécrit s'affiche en bleu. La même fenêtre montre l'indice
@@ -203,11 +208,36 @@ sur fond rouge avec ta réponse barrée et la bonne à côté. Touche une ligne 
 voir la règle, la leçon, ou t'entraîner sur la notion.
 
 En dessous, **Notions travaillées** : la maîtrise de chacune, et ce qu'elle a
-gagné ou perdu pendant le quiz.
+gagné ou perdu pendant le quiz. L'**étoile ☆** au bout de chaque ligne garde la
+notion dans **Mes notions favorites** ; **☆ Toutes en favorites** les y met
+toutes d'un coup. L'étoile est aussi dans le détail de chaque réponse, à côté de
+**Leçon** et **S'entraîner**.
 
 - **Refaire mes erreurs** relance exactement les phrases ratées.
 - **Historique** (depuis l'accueil) garde tes 60 derniers quiz, à rouvrir
   tels quels, et l'activité des trente derniers jours.
+
+## Mes notions favorites
+
+Les notions qu'on veut garder sous la main — *aller et venir*, le subjonctif,
+les homophones — se mettent de côté d'une **étoile**.
+
+- **Sur la page d'une notion**, l'étoile ☆ en haut à droite de sa fiche. Elle
+  se remplit ★ ; la retoucher la retire. La même étoile est sur la fiche de la
+  carte (le panneau de droite, ou la feuille du téléphone).
+- **Après un quiz**, sur chaque notion travaillée (voir *Après le quiz*).
+
+Sur l'accueil, le bloc **★ Mes notions favorites** les montre, la plus
+récemment ajoutée en haut, chacune avec sa maîtrise et son ▶. Au-delà de huit,
+**Voir les N favorites ›** ouvre la liste complète.
+
+**Quiz sur mes favorites** tire ses questions **parmi elles seulement**, quels
+que soient les niveaux choisis pour le quiz aléatoire, avec le tirage
+intelligent : la plus faible, ou laissée de côté, revient plus souvent. Le
+nombre de questions est celui du quiz aléatoire.
+
+Dans **Toutes les notions**, le filtre **★ Favorites** n'affiche qu'elles, et
+une petite ★ marque leur nom dans toutes les listes.
 
 ## La carte
 
@@ -227,12 +257,14 @@ L'accueil en montre une miniature ; **Ouvrir en grand ›** pour la vraie.
 ## Les notions
 
 **Toutes les notions** : la liste par niveau et par famille, avec une
-recherche et quatre filtres (**Toutes**, **Pas évaluées**, **À travailler**,
-**Maîtrisées**). Le bouton ▶ d'une ligne lance un entraînement.
+recherche et cinq filtres (**Toutes**, **★ Favorites**, **Pas évaluées**,
+**À travailler**, **Maîtrisées**). Le bouton ▶ d'une ligne lance un
+entraînement.
 
 La fiche d'une notion : ta maîtrise, tes réponses, la prochaine étape, puis
 **la règle**, **la construction**, des **exemples**, les **pièges**, et toutes
-les phrases de sa banque.
+les phrases de sa banque. En haut à droite, l'**étoile** qui la met dans tes
+favorites.
 
 ### D'autres phrases, proposées par l'IA
 
@@ -275,8 +307,9 @@ Tes progrès voyagent avec le reste, dans `phonetique-donnees.json`, sous la cl�
   quittes l'écran des résultats, et sur le portable à sa synchro suivante —
   au plus tard en revenant à l'appli.
 - Voyagent aussi : l'historique des quiz, les phrases signalées, les
-  variantes acceptées, les indices réécrits, les phrases ajoutées par l'IA.
-  Pour un indice réécrit sur deux appareils, le plus récent gagne.
+  variantes acceptées, les indices réécrits, les phrases ajoutées par l'IA,
+  les notions favorites. Pour un indice réécrit ou une étoile touchée sur deux
+  appareils, le geste le plus récent gagne — un retrait voyage aussi.
 - **Restent sur chaque appareil** : les réglages du quiz (nombre de
   questions, niveaux, tirage, « toujours écrire »).
 - **Paramètres › Données › Exporter / Importer** emportent la grammaire comme
