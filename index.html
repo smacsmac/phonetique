@@ -4710,6 +4710,7 @@ button { font-family: var(--font-body); -webkit-tap-highlight-color: transparent
 
 /* — en-tête d'un livre — */
 .kd-bookbar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.kd-bookbar .kd-suite { margin-left: auto; color: #C4B5FD; }
 .kd-bookbar-title {
   font-size: 14px; font-weight: 600; color: var(--text, #e8e8e8);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
@@ -5550,6 +5551,42 @@ button { font-family: var(--font-body); -webkit-tap-highlight-color: transparent
 .gm-variantes span.on { background: var(--gm-encre2); color: #fff; }
 @media (min-width: 600px) { .gm-touche { height: 52px; } .gm-variantes span { width: 48px; height: 54px; } }
 
+/* ── Le clavier de l'appli, dans tous les champs ───────────────
+   Le même que celui du quiz, avec majuscules, chiffres et symboles, et une
+   barre : ranger le clavier, déplacer le curseur, ou passer au clavier du
+   téléphone. Ouvert, il pousse l'appli au-dessus de lui comme le ferait
+   celui d'Android : #app raccourcit, les fenêtres remontent. */
+.cv-clavier { z-index: 1100; }
+.cv-clavier[hidden] { display: none !important; }
+body.cv-ouvert #app { height: calc(100% - var(--cv-h, 0px)); }
+body.cv-ouvert .grenier-modal-bg, body.cv-ouvert .rep-overlay, body.cv-ouvert .gm-modale-fond { bottom: var(--cv-h, 0px); }
+body.cv-ouvert .gm-modale { max-height: calc(100dvh - var(--cv-h, 0px) - 12px); }
+body.cv-ouvert .toast-msg, body.cv-ouvert .gm-annuler { bottom: calc(var(--cv-h, 0px) + 14px); }
+.cv-clavier .gm-clavier-in { gap: 6px; }
+.cv-barre { gap: 2px; align-items: center; margin: -2px 0 -1px; }
+.cv-clavier .cv-barre .gm-touche {
+  flex: 0 0 auto; height: 34px; min-width: 42px; padding: 0 10px; gap: 6px;
+  background: transparent; box-shadow: none; color: var(--text2); font: 600 12.5px var(--font-body);
+}
+.cv-clavier .cv-barre .gm-touche svg { width: 20px; height: 20px; }
+.cv-clavier .cv-barre .gm-touche.appui { background: var(--surface2); color: var(--text); }
+.cv-barre-vide { flex: 1; }
+.cv-o-systeme span { white-space: nowrap; }
+.cv-clavier .gm-touche { font-size: 20px; }
+.cv-clavier .gm-t-fn, .cv-clavier .cv-t-ponct { background: var(--surface2); color: var(--text2); }
+.cv-clavier .gm-t-fn { flex-grow: 1.45; font: 600 15px var(--font-body); }
+.cv-clavier .cv-t-maj.on { background: var(--gm-encre2); color: #fff; }
+.cv-clavier .cv-t-maj.verrou { box-shadow: inset 0 -3px 0 rgba(255, 255, 255, 0.85), 0 1.5px 0 rgba(0, 0, 0, 0.45); }
+.cv-clavier .cv-t-maj svg { width: 22px; height: 22px; }
+.cv-clavier .gm-t-espace { flex-grow: 3.8; }
+.cv-clavier .cv-t-entree {
+  flex-grow: 1.7; color: #fff; background: linear-gradient(135deg, var(--gm-encre2), var(--gm-violet));
+}
+.cv-clavier .cv-t-ponct { font: 600 22px var(--gm-serif); }
+/* Pas de bulle grossie sur les touches de fonction. */
+.cv-clavier .gm-t-fn.appui::after, .cv-barre .gm-touche.appui::after { display: none !important; }
+.cv-clavier .gm-touche.appui:not(.gm-t-fn):not(.cv-outil) { background: var(--gm-encre2); color: #fff; }
+
 .gm-accents { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 14px; }
 .gm-accents button {
   min-width: 36px; height: 36px; padding: 0 6px; border-radius: 10px; cursor: pointer;
@@ -5749,8 +5786,35 @@ em.baisse { color: var(--gm-ko-txt); }
 .gm-fiche { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
 .gm-fiche.compacte { background: transparent; border: none; padding: 2px 0 0; }
 .gm-fiche-x { position: absolute; top: 0; right: 0; }
+
+/* L'étoile des notions favorites. */
+.gm-etoile {
+  width: 38px; height: 38px; flex: none; border-radius: 50%; cursor: pointer; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; border: 1px solid var(--border); color: var(--text3);
+  font: 400 21px/1 var(--font-body); transition: color 0.15s, background 0.15s, border-color 0.15s, transform 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.gm-etoile:hover { color: #F5B83D; border-color: rgba(245, 184, 61, 0.5); }
+.gm-etoile:active { transform: scale(0.9); }
+.gm-etoile.on { color: #F5B83D; background: rgba(245, 184, 61, 0.14); border-color: rgba(245, 184, 61, 0.55); }
+.gm-etoile.on { animation: gmEtoile 0.32s ease; }
+@keyframes gmEtoile { 40% { transform: scale(1.25); } }
+.gm-fiche-etoile { position: absolute; top: 12px; right: 12px; z-index: 1; }
+.gm-fiche:not(.compacte) .gm-fiche-tete { padding-right: 44px; }
+.gm-fiche.compacte .gm-fiche-etoile { top: 0; right: 44px; width: 36px; height: 36px; }
+.gm-fiche.compacte .gm-fiche-tete { padding-right: 84px; }
+.gm-etoile-petite { width: 36px; height: 36px; font-size: 18px; }
+.gm-ligne-fav { font-style: normal; color: #F5B83D; margin-right: 5px; }
+.gm-fav-ico { color: #F5B83D; }
+.gm-fav-plus { display: block; margin: 4px auto 0; }
+.gm-res-notion-rang { display: flex; align-items: center; gap: 4px; }
+.gm-res-notion-rang .gm-etoile { width: 34px; height: 34px; font-size: 18px; margin-right: 2px; }
+.gm-h2-ligne { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gm-h2-ligne h2 { font: inherit; margin: 0; }
+.gm-h2-ligne .gm-lien { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.gm-fav-aide { margin: -4px 4px 10px; }
 .gm-fiche-tete { display: flex; align-items: center; gap: 14px; }
-.gm-fiche.compacte .gm-fiche-tete { padding-right: 40px; }
 .gm-fiche-titres { min-width: 0; }
 .gm-fiche-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 .gm-chip-cat { font-size: 12.5px; color: var(--text2); }
@@ -15675,6 +15739,7 @@ Object.assign(GM_APP, {
       variantes: obj(g.variantes),
       indices: obj(g.indices),
       extra: obj(g.extra),
+      favoris: obj(g.favoris),
       prefs,
     };
   },
@@ -15867,14 +15932,77 @@ Object.assign(GM_APP, {
 
   _gmSignalee(key) { const f = this._gm.signal[key]; return !!(f && f.on); },
 
+  // ── Les notions favorites ────────────────────────────────────
+  // Une étoile sur la page d'une notion, sur sa fiche dans la carte, ou
+  // après un quiz : la notion rejoint « Mes notions favorites » sur
+  // l'accueil, avec son propre quiz.
+  _gmFavori(tid) { const f = this._gm && this._gm.favoris[tid]; return !!(f && f.on); },
+  _gmFavoris() {
+    const S = this._gm.favoris;
+    return this._gmNotions().filter(t => S[t.id] && S[t.id].on)
+      .sort((a, b) => (S[b.id].at || 0) - (S[a.id].at || 0));
+  },
+
+  _gmEtoileHTML(tid, cls) {
+    const on = this._gmFavori(tid);
+    return `<button type="button" class="gm-etoile${on ? ' on' : ''}${cls ? ' ' + cls : ''}" data-fav="${tid}" aria-pressed="${on}"
+      title="${on ? 'Retirer de mes notions favorites' : 'Ajouter à mes notions favorites'}" aria-label="${on ? 'Retirer de mes notions favorites' : 'Ajouter à mes notions favorites'}"
+      onclick="event.stopPropagation(); App.gmFavori('${tid}')">${on ? '★' : '☆'}</button>`;
+  },
+
+  gmFavori(tid, forcer) {
+    if (!this._gm) this._gmLoad();
+    if (!this._gmTopic(tid)) return;
+    const on = forcer === undefined ? !this._gmFavori(tid) : !!forcer;
+    if (on === this._gmFavori(tid)) return;
+    this._gm.favoris[tid] = { on: on ? 1 : 0, at: Date.now() };
+    this._gmSave();
+    this._gmEtoilesMaj();
+    if (forcer === undefined) this.showToast(on ? '★ Ajoutée à tes notions favorites' : 'Retirée de tes notions favorites');
+  },
+
+  // Toutes les étoiles d'une notion à l'écran changent ensemble, sans
+  // redessiner la page (on garde sa place et les réponses dépliées).
+  _gmEtoilesMaj() {
+    document.querySelectorAll('.gm-etoile[data-fav]').forEach(b => {
+      const on = this._gmFavori(b.dataset.fav);
+      b.classList.toggle('on', on);
+      b.textContent = on ? '★' : '☆';
+      b.setAttribute('aria-pressed', String(on));
+      const t = on ? 'Retirer de mes notions favorites' : 'Ajouter à mes notions favorites';
+      b.title = t; b.setAttribute('aria-label', t);
+    });
+    const tout = document.getElementById('gmFavTout');
+    if (tout) {
+      const ids = (tout.dataset.ids || '').split(',').filter(Boolean);
+      tout.hidden = ids.every(id => this._gmFavori(id));
+    }
+    if (this.currentScreen !== 'grammaire') return;
+    // L'accueil et la liste filtrée montrent les favorites elles-mêmes.
+    if (this._gmVue === 'accueil') {
+      const bloc = document.getElementById('gmFavBloc');
+      if (bloc) bloc.outerHTML = this._gmFavBlocHTML();
+    } else if (this._gmVue === 'notions' && this._gmFiltre === 'favoris') {
+      this._gmListe(document.getElementById('gmRecherche')?.value || '');
+    }
+  },
+
+  gmFavorisTous(ids) {
+    const l = (ids || []).filter(id => this._gmTopic(id) && !this._gmFavori(id));
+    if (!l.length) return;
+    l.forEach(id => this.gmFavori(id, true));
+    this.showToast(`★ ${l.length > 1 ? l.length + ' notions ajoutées' : 'Notion ajoutée'} à tes favorites`);
+  },
+
   // Trois façons de tirer les notions :
   //  · malin   — tout peut tomber, mais ce qui est faible, jamais vu ou
   //              laissé de côté depuis longtemps tombe plus souvent ;
   //  · hasard  — chaque notion a exactement la même chance ;
   //  · faibles — seulement les notions déjà évaluées qui résistent.
-  _gmTirerNotions(n, mode, niveaux) {
+  _gmTirerNotions(n, mode, niveaux, seulement) {
     const S = this._gmCalc();
     let pool = this._gmNotions().filter(t => niveaux.includes(t.niv)
+      && (!seulement || seulement.includes(t.id))
       && this._gmItems(t.id).some(it => !this._gmSignalee(it.key)));
     let poids;
     if (mode === 'faibles') {
@@ -15964,7 +16092,7 @@ Object.assign(GM_APP, {
   },
 
   // ── Le quiz ──────────────────────────────────────────────────
-  // opts : { type: 'aleatoire' | 'faibles' | 'notion' | 'erreurs', notion, cles, n }
+  // opts : { type: 'aleatoire' | 'faibles' | 'favoris' | 'notion' | 'erreurs', notion, cles, n }
   gmDemarrer(opts = {}) {
     if (!this._gm) this._gmLoad();
     const p = this._gm.prefs;
@@ -15982,6 +16110,13 @@ Object.assign(GM_APP, {
     } else if (type === 'faibles') {
       plan = this._gmTirerNotions(n, 'faibles', opts.niv || this.GM_NIVEAUX).map(t => ({ t }));
       if (!plan.length) { this.showToast('Pas encore de points faibles — fais d\'abord quelques quiz'); return; }
+    } else if (type === 'favoris') {
+      // Toutes les favorites, quel que soit le niveau choisi pour le quiz
+      // aléatoire ; le tirage intelligent y ramène les plus faibles.
+      const fav = this._gmFavoris().map(t => t.id);
+      if (!fav.length) { this.showToast('Pas encore de notion favorite — touche ☆ sur la page d\'une notion'); return; }
+      plan = this._gmTirerNotions(n, 'malin', this.GM_NIVEAUX, fav).map(t => ({ t }));
+      if (!plan.length) { this.showToast('Plus aucune phrase disponible pour tes favorites'); return; }
     } else if (type === 'notion') {
       const dispo = this._gmItems(opts.notion).filter(it => !this._gmSignalee(it.key)).length;
       if (!dispo) { this.showToast('Plus aucune phrase disponible pour cette notion'); return; }
@@ -16214,7 +16349,8 @@ Object.assign(GM_APP, {
     if (!this._gm) this._gmLoad();
     const g = this._gm;
     return { journal: g.journal, base: g.base, quiz: g.quiz, retraits: g.retraits,
-             signal: g.signal, variantes: g.variantes, indices: g.indices, extra: g.extra };
+             signal: g.signal, variantes: g.variantes, indices: g.indices, extra: g.extra,
+             favoris: g.favoris };
   },
 
   // Fusion : les réponses s'additionnent (une réponse est un fait, daté),
@@ -16263,6 +16399,13 @@ Object.assign(GM_APP, {
     for (const [k, f] of Object.entries(r.signal || {})) {
       const cur = g.signal[k];
       if (!cur || (f && (f.at || 0) > (cur.at || 0))) { g.signal[k] = f; change = true; }
+    }
+    // Une notion favorite : le geste le plus récent gagne, y compris un
+    // retrait (on: 0), qui doit voyager lui aussi.
+    for (const [k, f] of Object.entries(r.favoris || {})) {
+      if (!f || typeof f !== 'object') continue;
+      const cur = g.favoris[k];
+      if (!cur || (f.at || 0) > (cur.at || 0)) { g.favoris[k] = f; change = true; }
     }
     for (const [k, a] of Object.entries(r.variantes || {})) {
       if (!a || !Array.isArray(a.v)) continue;
@@ -17031,12 +17174,12 @@ Object.assign(GM_APP, {
   },
 
   // Une ligne de notion : pastille, nom, barre, pourcentage.
-  _gmLigneHTML(t, jouer) {
+  _gmLigneHTML(t, jouer, sansEtoile) {
     const s = this._gmStat(t.id);
     return `<div class="gm-ligne">
       <button class="gm-ligne-corps" onclick="App.navigate('grammaire',{v:'notion',id:'${t.id}'})">
         ${this._gmNivChip(t.niv)}
-        <span class="gm-ligne-nom">${this._gmE(t.nom)}</span>
+        <span class="gm-ligne-nom">${!sansEtoile && this._gmFavori(t.id) ? '<i class="gm-ligne-fav" title="Notion favorite">★</i>' : ''}${this._gmE(t.nom)}</span>
         ${this._gmBarre(s)}
         <span class="gm-ligne-pct">${s.n ? Math.round(s.m * 100) + ' %' : '–'}</span>
       </button>
@@ -17075,6 +17218,7 @@ Object.assign(GM_APP, {
             <div><b>${nRep}</b><span>réponse${nRep > 1 ? 's' : ''}</span></div>
             <div><b>${nRep ? Math.round(nOk / nRep * 100) + ' %' : '–'}</b><span>de réussite</span></div>
           </div>
+          ${this._gmFavBlocHTML()}
           <section class="gm-bloc">
             <div class="gm-bloc-tete"><h2>Mes points faibles</h2>${faibles.length ? `<span class="gm-compte">${faibles.length}</span>` : ''}</div>
             ${faibles.length
@@ -17105,6 +17249,22 @@ Object.assign(GM_APP, {
     const svg = mini.querySelector('svg');
     if (svg) requestAnimationFrame(() => this._gmCarteEchelle(svg));
     this._gmRepriseBrancher();
+  },
+
+  // Le bloc « Mes notions favorites » de l'accueil : la liste, et un quiz
+  // qui ne tire que parmi elles.
+  _gmFavBlocHTML() {
+    const fav = this._gmFavoris();
+    const n = this._gm.prefs.n || 10;
+    const MAX = 8;
+    return `<section class="gm-bloc gm-fav-bloc" id="gmFavBloc">
+      <div class="gm-bloc-tete"><h2><span class="gm-fav-ico">★</span> Mes notions favorites</h2>${fav.length ? `<span class="gm-compte">${fav.length}</span>` : ''}</div>
+      ${fav.length
+        ? fav.slice(0, MAX).map(t => this._gmLigneHTML(t, true, true)).join('') +
+          (fav.length > MAX ? `<button class="gm-lien gm-fav-plus" onclick="App._gmFiltre='favoris'; App.navigate('grammaire',{v:'notions'})">Voir les ${fav.length} favorites ›</button>` : '') +
+          `<button class="gm-btn2 plein" onclick="App.gmDemarrer({type:'favoris'})">Quiz sur mes favorites · ${n} questions</button>`
+        : `<div class="gm-vide-etat">Touche l'étoile <b>☆</b> sur la page d'une notion — ou après un quiz — pour la garder ici, avec son propre quiz.</div>`}
+    </section>`;
   },
 
   // ── Le quiz en cours : le reprendre, ou le jeter d'un geste ──
@@ -17446,8 +17606,11 @@ Object.assign(GM_APP, {
   // moitié de l'écran, et restait ouvert sur la correction. Celui-ci est aux
   // couleurs de l'appli, n'existe que le temps d'une réponse à écrire, et a
   // juste les touches qu'il faut. Un ordinateur garde son vrai clavier.
+  // Il suit le réglage de toute l'appli (Paramètres › Apparence › Clavier
+  // de l'appli) : éteint, le quiz reprend un vrai champ et le clavier du
+  // téléphone, avec la rangée d'accents.
   _gmClavierApp() {
-    return !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
+    return this._cvActif();
   },
 
   // Pas de rangée d'accents : comme sur un téléphone, on garde le doigt sur
@@ -17495,12 +17658,10 @@ Object.assign(GM_APP, {
     </div>`;
   },
 
-  // Une touche agit dès qu'on la touche, comme sur un vrai clavier ; la
-  // touche d'effacement se répète si on la garde enfoncée. Garder le doigt
-  // sur une lettre qui en a ouvre ses accents : on glisse jusqu'au bon, on
-  // lève le doigt, il remplace la lettre déjà tapée. Lever le doigt sans
-  // bouger prend le premier (é) ; descendre loin sous la touche renonce, la
-  // lettre simple reste.
+  // L'appui, la répétition de l'effacement et les accents sous le doigt
+  // sont ceux du clavier de toute l'appli (_clavierBrancher). « Vérifier »
+  // attend qu'on lève le doigt : la correction et son bouton « Continuer »
+  // apparaissent sous un doigt déjà parti.
   _gmClavierPoser() {
     const cl = document.getElementById('gmClavier');
     const box = document.getElementById('gmQuiz');
@@ -17516,100 +17677,13 @@ Object.assign(GM_APP, {
     if (window.ResizeObserver) { obs = new ResizeObserver(mesurer); obs.observe(cl); }
     else requestAnimationFrame(mesurer);
     const VAR = this._gmVariantes();
-    let rep = null, long = null;
-    const relacher = () => {
-      clearTimeout(rep); clearInterval(rep); rep = null;
-      // Chaque appui garde sa lueur au moins 90 ms ; celle d'un nouvel appui
-      // sur la même touche n'est pas éteinte par l'ancien.
-      cl.querySelectorAll('.appui').forEach(b => {
-        const t0 = b.dataset.t;
-        setTimeout(() => { if (b.dataset.t === t0 && !b.classList.contains('long')) b.classList.remove('appui'); }, Math.max(0, 90 - (Date.now() - (+t0 || 0))));
-      });
-    };
-    const fermerAccents = () => {
-      if (!long) return;
-      clearTimeout(long.minuteur);
-      if (long.pop) long.pop.remove();
-      long.b.classList.remove('long');
-      long = null;
-    };
-    const ouvrirAccents = () => {
-      const l = long;
-      if (!l || !cl.isConnected) return;
-      const kr = l.b.getBoundingClientRect(), cr = cl.getBoundingClientRect();
-      const pop = document.createElement('div');
-      pop.className = 'gm-variantes';
-      pop.setAttribute('aria-hidden', 'true');
-      pop.innerHTML = VAR[l.k].map((v, i) => `<span class="${i ? '' : 'on'}">${this._gmE(v)}</span>`).join('');
-      cl.appendChild(pop);
-      // Le premier accent juste au-dessus de la lettre, les autres à sa
-      // droite (ou décalés vers la gauche au bord de l'écran).
-      const w = pop.offsetWidth, h = pop.offsetHeight, s0 = pop.firstElementChild;
-      const x = Math.max(4, Math.min(cr.width - w - 4, kr.left - cr.left + kr.width / 2 - (s0.offsetLeft + s0.offsetWidth / 2)));
-      pop.style.left = x + 'px';
-      pop.style.top = (kr.top - cr.top - h - 6) + 'px';
-      l.pop = pop;
-      l.choix = 0;
-      l.b.classList.add('long');
-      if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
-    };
-    const viser = e => {
-      const l = long;
-      if (!l || !l.pop) return;
-      // Un doigt qui n'a pas bougé garde le premier accent.
-      if (!l.bouge && Math.hypot(e.clientX - l.x0, e.clientY - l.y0) < 12) return;
-      l.bouge = true;
-      const pr = l.pop.getBoundingClientRect(), kr = l.b.getBoundingClientRect();
-      const n = VAR[l.k].length;
-      let i = Math.floor((e.clientX - pr.left) / (pr.width / n));
-      i = Math.max(0, Math.min(n - 1, i));
-      if (e.clientY > kr.bottom + 34) i = -1;
-      if (i === l.choix) return;
-      l.choix = i;
-      [...l.pop.children].forEach((s, j) => s.classList.toggle('on', j === i));
-    };
-    cl.addEventListener('pointerdown', e => {
-      const b = e.target.closest('.gm-touche');
-      e.preventDefault();
-      if (!b || long) return;   // un doigt à la fois pendant qu'on choisit un accent
-      b.dataset.t = Date.now();
-      b.classList.add('appui');
-      const k = b.dataset.k;
-      // « Vérifier » attend qu'on lève le doigt : la correction et son
-      // bouton « Continuer » apparaissent sous un doigt déjà parti.
-      if (k === 'ok') return;
-      b.dataset.fait = '1';
-      this._gmTouche(k);
-      if (k === 'retour') {
-        clearTimeout(rep); clearInterval(rep);
-        rep = setTimeout(() => { rep = setInterval(() => this._gmTouche('retour'), 70); }, 420);
-      } else if (VAR[k] && VAR[k].length) {
-        try { b.setPointerCapture(e.pointerId); } catch (err) {}
-        long = { b, k, id: e.pointerId, x0: e.clientX, y0: e.clientY, minuteur: setTimeout(ouvrirAccents, 330), pop: null, choix: -1, bouge: false };
-      }
+    this._clavierBrancher(cl, {
+      touche: k => this._gmTouche(k),
+      auRelacher: new Set(['ok']),
+      repete: new Set(['retour']),
+      variantes: k => VAR[k] && VAR[k].length ? VAR[k] : null,
+      accentuer: (k, v) => this._gmAccentuer(k, v),
     });
-    cl.addEventListener('pointermove', e => { if (long && e.pointerId === long.id) viser(e); });
-    const lever = e => {
-      if (long && e.pointerId === long.id) {
-        if (long.pop) {
-          if (e.type === 'pointerup') viser(e);
-          if (e.type === 'pointerup' && long.choix >= 0) this._gmAccentuer(long.k, VAR[long.k][long.choix]);
-        }
-        fermerAccents();
-      }
-      relacher();
-    };
-    cl.addEventListener('pointerup', lever);
-    cl.addEventListener('pointercancel', lever);
-    cl.addEventListener('lostpointercapture', e => { if (long && e.pointerId === long.id) fermerAccents(); });
-    // Un lecteur d'écran, lui, envoie un clic sans toucher.
-    cl.addEventListener('click', e => {
-      const b = e.target.closest('.gm-touche');
-      if (!b) return;
-      if (b.dataset.fait) { delete b.dataset.fait; return; }
-      this._gmTouche(b.dataset.k);
-    });
-    cl.addEventListener('contextmenu', e => e.preventDefault());
   },
 
   // L'accent choisi remplace la lettre simple tapée à l'appui.
@@ -17855,7 +17929,7 @@ Object.assign(GM_APP, {
     const pct = n ? ok / n : 0;
     const msg = pct === 1 ? 'Parfait !' : pct >= 0.8 ? 'Très bien !' : pct >= 0.6 ? 'Bien joué' : pct >= 0.4 ? 'Ça vient !' : 'On s\'accroche';
     const erreurs = R.q.filter(x => !x.ok).map(x => x.k).filter(k => this._gmItem(k));
-    const libType = { aleatoire: 'Quiz aléatoire', faibles: 'Points faibles', notion: 'Entraînement', erreurs: 'Mes erreurs' }[R.type] || 'Quiz';
+    const libType = { aleatoire: 'Quiz aléatoire', faibles: 'Points faibles', favoris: 'Mes favorites', notion: 'Entraînement', erreurs: 'Mes erreurs' }[R.type] || 'Quiz';
     const tNotion = R.notion && this._gmTopic(R.notion);
     const duree = Math.max(1, Math.round(((R.fin || R.at) - R.at) / 60000));
     const r = 54, c = 2 * Math.PI * r;
@@ -17885,6 +17959,7 @@ Object.assign(GM_APP, {
           <div class="gm-res-actions">
             <button class="gm-btn2" onclick="App.gmLecon('${t.id}')">Leçon</button>
             <button class="gm-btn2" onclick="App.gmDemarrer({type:'notion',notion:'${t.id}'})">S'entraîner</button>
+            ${this._gmEtoileHTML(t.id, 'gm-etoile-petite')}
             ${!x.ok && !x.c && x.v ? `<button class="gm-lien" onclick="App.gmCompterJuste('${R.id}', ${i})">Ma réponse était juste</button>` : ''}
             <button class="gm-lien" onclick="App.gmSignaler('${x.k}', ${x.ts || 0})">${this._gmSignalee(x.k) ? 'Rétablir la phrase' : '🚩 Phrase bizarre'}</button>
           </div>
@@ -17896,13 +17971,14 @@ Object.assign(GM_APP, {
       if (!t) return '';
       const d = Math.round(v.b * 100) - Math.round(v.a * 100);
       const col = this._gmCouleur({ n: 1, m: v.b });
-      return `<button class="gm-res-notion-ligne" onclick="App.navigate('grammaire',{v:'notion',id:'${tid}'})">
+      return `<div class="gm-res-notion-rang"><button class="gm-res-notion-ligne" onclick="App.navigate('grammaire',{v:'notion',id:'${tid}'})">
         ${this._gmNivChip(t.niv)}<span class="gm-ligne-nom">${E(t.nom)}</span>
         <span class="gm-barre double"><i class="avant" style="width:${Math.round(Math.min(v.a, v.b) * 100)}%;background:${col}"></i><i class="${d >= 0 ? 'gain' : 'perte'}" style="left:${Math.round(Math.min(v.a, v.b) * 100)}%;width:${Math.abs(d)}%"></i></span>
         <span class="gm-ligne-pct">${Math.round(v.b * 100)} %</span>
         <em class="${d > 0 ? 'monte' : d < 0 ? 'baisse' : ''}">${d > 0 ? '+' + d : d < 0 ? d : '='}</em>
-      </button>`;
+      </button>${this._gmEtoileHTML(tid)}</div>`;
     }).join('');
+    const travaillees = [...parNotion.keys()].filter(tid => this._gmTopic(tid));
     corps.innerHTML = `
       <div class="gm-resultats">
         <div class="gm-res-tete">
@@ -17920,7 +17996,10 @@ Object.assign(GM_APP, {
         </div>
         <h2 class="gm-h2">Tes réponses</h2>
         <div class="gm-res-liste">${lignes}</div>
-        <h2 class="gm-h2">Notions travaillées</h2>
+        <div class="gm-h2 gm-h2-ligne"><h2>Notions travaillées</h2>
+          <button class="gm-lien" id="gmFavTout" data-ids="${travaillees.join(',')}" ${travaillees.every(id => this._gmFavori(id)) ? 'hidden' : ''}
+            onclick="App.gmFavorisTous(this.dataset.ids.split(','))">☆ Toutes en favorites</button></div>
+        <p class="gm-note gm-fav-aide">Touche l'étoile d'une notion pour la garder dans <b>Mes notions favorites</b>, sur l'accueil.</p>
         <div class="gm-res-notions">${notionsHTML}</div>
       </div>`;
     if (this._gmP.neuf) {
@@ -17934,6 +18013,7 @@ Object.assign(GM_APP, {
     const R = this._gm.quiz.find(x => x.id === id);
     if (R && R.type === 'notion' && R.notion) this.gmDemarrer({ type: 'notion', notion: R.notion });
     else if (R && R.type === 'faibles') this.gmDemarrer({ type: 'faibles' });
+    else if (R && R.type === 'favoris') this.gmDemarrer({ type: 'favoris' });
     else this.gmDemarrer({ type: 'aleatoire' });
   },
 
@@ -17968,6 +18048,7 @@ Object.assign(GM_APP, {
     const etape = this._gmEtape(s.m);
     return `<div class="gm-fiche${compact ? ' compacte' : ''}">
       ${compact ? `<button class="gm-x gm-fiche-x" onclick="App.gmPanneauFermer()">✕</button>` : ''}
+      ${this._gmEtoileHTML(id, 'gm-fiche-etoile')}
       <div class="gm-fiche-tete">
         ${this._gmAnneau(s.m, s.n, compact ? 64 : 78)}
         <div class="gm-fiche-titres">
@@ -18057,7 +18138,7 @@ Object.assign(GM_APP, {
       <div class="gm-notions">
         <div class="gm-liste-barre">
           <input class="gm-recherche" type="search" placeholder="Chercher une notion…" oninput="App._gmListe(this.value)" id="gmRecherche">
-          <div class="gm-seg gm-seg-filtre">${[['tout', 'Toutes'], ['neuf', 'Pas évaluées'], ['faible', 'À travailler'], ['bien', 'Maîtrisées']].map(([k, l]) =>
+          <div class="gm-seg gm-seg-filtre">${[['tout', 'Toutes'], ['favoris', '★ Favorites'], ['neuf', 'Pas évaluées'], ['faible', 'À travailler'], ['bien', 'Maîtrisées']].map(([k, l]) =>
             `<button class="${this._gmFiltre === k ? 'on' : ''}" onclick="App._gmFiltre='${k}'; App._gmListe(document.getElementById('gmRecherche').value); this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===this))">${l}</button>`).join('')}</div>
         </div>
         <div id="gmListe"></div>
@@ -18074,6 +18155,7 @@ Object.assign(GM_APP, {
     const cherche = this._gmSansAccent(String(q || '').toLowerCase().trim());
     const garde = t => {
       const s = S[t.id];
+      if (f === 'favoris' && !this._gmFavori(t.id)) return false;
       if (f === 'neuf' && s && s.n) return false;
       if (f === 'faible' && !(s && s.n && s.m < 0.7)) return false;
       if (f === 'bien' && !(s && s.n && s.m >= 0.85)) return false;
@@ -18091,7 +18173,7 @@ Object.assign(GM_APP, {
         html += `<div class="gm-bloc gm-cat-bloc"><h3 class="gm-h3">${c.icone} ${this._gmE(c.nom)}</h3>${lc.map(t => this._gmLigneHTML(t, true)).join('')}</div>`;
       }
     }
-    box.innerHTML = html || `<div class="gm-vide-etat">Aucune notion ne correspond.</div>`;
+    box.innerHTML = html || `<div class="gm-vide-etat">${f === 'favoris' && !cherche ? 'Pas encore de notion favorite. Touche l\'étoile ☆ sur la page d\'une notion pour l\'ajouter.' : 'Aucune notion ne correspond.'}</div>`;
   },
 
   // ── Historique ──────────────────────────────────────────────
@@ -18313,6 +18395,661 @@ Réponds UNIQUEMENT par un tableau JSON, sans texte autour :
   },
 });
 
+  </script>
+  <script>
+// ════════════════════════════════════════════════════════════
+// LE CLAVIER DE L'APPLI — dans tous les champs, pas seulement le quiz
+//
+// Sur un téléphone ou une tablette, tout ce qui s'écrit dans Phonétique —
+// le carnet d'un livre, Mot en focus, le Grenier, les fenêtres, l'indice
+// d'une phrase de grammaire — se tape sur le clavier du quiz, aux couleurs
+// de l'appli : celui d'Android ne s'ouvre plus. Le champ reste un vrai
+// champ (curseur, sélection, coller : tout ce que fait le navigateur marche
+// encore) ; on lui dit seulement, par inputmode="none", de ne pas appeler
+// le clavier du système, et on tape dedans à sa place.
+//
+// Paramètres › Apparence › Clavier de l'appli — activé par défaut. Éteint,
+// le clavier du téléphone revient partout, quiz compris. Un ordinateur
+// garde toujours son vrai clavier. Et la touche « Clavier du téléphone »
+// le rappelle pour un champ, le temps d'y écrire (emoji, dictée, coréen…).
+//
+// Le quiz de grammaire garde son champ dessiné et son clavier à lui (la
+// grande touche Vérifier) ; les deux partagent _clavierBrancher : l'appui,
+// la répétition de l'effacement, les accents sous le doigt.
+// ════════════════════════════════════════════════════════════
+const CV_APP = {
+  _cvEl: null,            // le champ servi
+  _cvCouche: 'lettres',   // lettres · sym1 · sym2
+  _cvMaj: 0,              // 0 minuscules · 1 une majuscule · 2 verrouillé
+  _cvMajAuto: false,      // la majuscule a été posée par le début de phrase
+
+  _cvTactile() { return !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches); },
+  _cvActif() { return this.settings.clavierApp !== false && this._cvTactile(); },
+
+  _CV_TYPES: new Set(['text', 'search', 'url', 'email', 'tel', 'password', 'number']),
+
+  // Le champ où l'on écrit, s'il y en a un sous t : un <input> de texte, un
+  // <textarea>, ou un éditeur (contenteditable) pris en entier.
+  _cvChamp(t) {
+    if (!t || t.nodeType !== 1) return null;
+    let el = null;
+    if (t.tagName === 'TEXTAREA') el = t;
+    else if (t.tagName === 'INPUT') el = this._CV_TYPES.has(t.type) ? t : null;
+    else if (t.isContentEditable) {
+      el = t;
+      while (el.parentElement && el.parentElement.isContentEditable) el = el.parentElement;
+    }
+    if (!el || el.readOnly || el.disabled || el.classList.contains('gm-garde')) return null;
+    if (el.closest('.gm-clavier')) return null;
+    return el;
+  },
+
+  // inputmode="none" : le navigateur garde le champ, sans clavier du système.
+  // Le réglage d'origine est gardé de côté (data-cv-im) pour être rendu.
+  _cvPreparer(el) {
+    if (el.dataset.cvIm === undefined) el.dataset.cvIm = el.getAttribute('inputmode') || '';
+    if (el.getAttribute('inputmode') !== 'none') el.setAttribute('inputmode', 'none');
+  },
+  _cvRestaurer(el) {
+    if (!el || el.dataset.cvIm === undefined) return;
+    if (el.dataset.cvIm) el.setAttribute('inputmode', el.dataset.cvIm);
+    else el.removeAttribute('inputmode');
+    delete el.dataset.cvIm;
+  },
+
+  _cvNumerique(el) {
+    const im = el.dataset.cvIm !== undefined ? el.dataset.cvIm : (el.getAttribute('inputmode') || '');
+    return el.type === 'number' || el.type === 'tel' || /^(numeric|decimal|tel)$/.test(im);
+  },
+
+  _cvMulti(el) { return el.tagName === 'TEXTAREA' || el.isContentEditable; },
+
+  _cvBrancher() {
+    if (this._cvBranche) return;
+    this._cvBranche = true;
+    // Avant même le focus, pour que le clavier du système n'ait pas le temps
+    // de se montrer.
+    document.addEventListener('pointerdown', e => {
+      if (!this._cvActif()) return;
+      const el = this._cvChamp(e.target);
+      if (el && !el.dataset.cvSysteme) this._cvPreparer(el);
+    }, true);
+    document.addEventListener('focusin', e => {
+      const el = this._cvChamp(e.target);
+      if (!el) return;
+      if (!this._cvActif() || el.dataset.cvSysteme) { if (this._cvEl) this._cvFermer(); return; }
+      this._cvPreparer(el);
+      this._cvOuvrir(el);
+    }, true);
+    document.addEventListener('focusout', e => {
+      const el = this._cvChamp(e.target);
+      if (!el) return;
+      // Le temps de voir où va le focus : d'un champ à l'autre, le clavier reste.
+      setTimeout(() => {
+        if (document.activeElement === el && el.isConnected) return;
+        delete el.dataset.cvSysteme;
+        if (this._cvEl === el) this._cvFermer();
+      }, 0);
+    }, true);
+    // Le curseur déplacé au doigt : début de phrase ou pas, la majuscule suit.
+    document.addEventListener('selectionchange', () => { if (this._cvEl) this._cvMajAutoMaj(); });
+    this._cvSurveiller();
+  },
+
+  // Chaque champ est préparé dès qu'il paraît : même un focus donné par le
+  // code (une fenêtre qui s'ouvre, le carnet touché sous le texte) n'a pas
+  // le temps d'appeler le clavier du système. Le même guetteur voit partir
+  // le champ servi — un écran redessiné, une fenêtre fermée ne préviennent
+  // pas toujours qu'ils emportent le focus — et range alors le clavier.
+  _cvSurveiller() {
+    if (!this._cvActif()) { if (this._cvObs) this._cvObs.disconnect(); return; }
+    this._cvPreparerDans(document.body);
+    if (!this._cvObs) {
+      this._cvObs = new MutationObserver(muts => {
+        if (!this._cvActif()) return;
+        for (const m of muts) for (const n of m.addedNodes) {
+          if (n.nodeType === 1 && !n.classList.contains('gm-clavier-in') && !n.classList.contains('gm-variantes')) this._cvPreparerDans(n);
+        }
+        const c = this._cvEl;
+        if (c && !c.isConnected) {
+          const a = this._cvChamp(document.activeElement);
+          if (a && !a.dataset.cvSysteme) this._cvOuvrir(a);
+          else this._cvFermer();
+        }
+      });
+    }
+    this._cvObs.observe(document.body, { childList: true, subtree: true });
+  },
+
+  _cvPreparerDans(n) {
+    const prep = x => { const el = this._cvChamp(x); if (el && !el.dataset.cvSysteme) this._cvPreparer(el); };
+    prep(n);
+    if (n.querySelectorAll) n.querySelectorAll('input, textarea, [contenteditable]').forEach(prep);
+  },
+
+  _cvOuvrir(el) {
+    const neuf = this._cvEl !== el;
+    this._cvEl = el;
+    if (neuf) {
+      this._cvCouche = this._cvNumerique(el) ? 'sym1' : 'lettres';
+      this._cvMaj = 0;
+      this._cvMajAuto = false;
+    }
+    let cl = document.getElementById('cvClavier');
+    if (!cl) {
+      cl = document.createElement('div');
+      cl.id = 'cvClavier';
+      cl.className = 'gm-clavier cv-clavier';
+      cl.setAttribute('role', 'group');
+      cl.setAttribute('aria-label', 'Clavier');
+      cl.hidden = true;
+      document.body.appendChild(cl);
+      this._clavierBrancher(cl, {
+        touche: k => this._cvTouche(k),
+        auRelacher: new Set(['entree', 'masquer', 'systeme']),
+        repete: new Set(['retour', 'gauche', 'droite']),
+        variantes: k => this._cvVariantes(k),
+        accentuer: (k, v) => this._cvAccentuer(k, v),
+      });
+      if (window.ResizeObserver) new ResizeObserver(() => { this._cvMesurer(); this._cvVoirBientot(); }).observe(cl);
+    }
+    if (neuf || cl.hidden) this._cvDessiner();
+    this._cvMajAutoMaj();
+    cl.hidden = false;
+    document.body.classList.add('cv-ouvert');
+    this._cvMesurer();
+    requestAnimationFrame(() => requestAnimationFrame(() => this._cvVoir()));
+  },
+
+  _cvFermer() {
+    this._cvEl = null;
+    const cl = document.getElementById('cvClavier');
+    if (cl) cl.hidden = true;
+    document.body.classList.remove('cv-ouvert');
+    document.documentElement.style.removeProperty('--cv-h');
+  },
+
+  // Le retour d'Android range d'abord le clavier, comme celui du téléphone.
+  _cvFermerParRetour() {
+    const el = this._cvEl;
+    if (!el) return false;
+    this._cvFermer();
+    if (document.activeElement === el) el.blur();
+    return true;
+  },
+
+  // Sa hauteur : l'appli se range au-dessus, les fenêtres aussi.
+  _cvMesurer() {
+    const cl = document.getElementById('cvClavier');
+    if (!cl || cl.hidden) return;
+    document.documentElement.style.setProperty('--cv-h', cl.offsetHeight + 'px');
+  },
+
+  // ── Les touches ─────────────────────────────────────────────
+  _CV_COUCHES: {
+    lettres: [
+      ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+      ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+      ['maj', 'z', 'x', 'c', 'v', 'b', 'n', 'm', "'", 'retour'],
+      ['c:sym1', '-', ',', ' ', '.', 'entree'],
+    ],
+    sym1: [
+      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
+      ['@', '#', '€', '$', '%', '&', '-', '+', '(', ')'],
+      ['c:sym2', '*', '"', "'", ':', ';', '!', '?', 'retour'],
+      ['c:lettres', ',', '/', ' ', '.', 'entree'],
+    ],
+    sym2: [
+      ['~', '`', '|', '•', '°', '^', '=', '{', '}', '\\'],
+      ['£', '¥', '¢', '©', '®', '™', '§', '¶', '[', ']'],
+      ['c:sym1', '«', '»', '<', '>', '_', '…', '·', 'retour'],
+      ['c:lettres', ',', '/', ' ', '.', 'entree'],
+    ],
+  },
+
+  // Sous le doigt qu'on garde appuyé : les accents d'une lettre, et un peu
+  // de ponctuation sous les signes.
+  _CV_VARIANTES: {
+    e: ['é', 'è', 'ê', 'ë'], a: ['à', 'â', 'æ'], c: ['ç'], i: ['î', 'ï'], o: ['ô', 'œ'],
+    u: ['ù', 'û', 'ü'], y: ['ÿ'],
+    "'": ['’', '«', '»', '"'], '.': ['…', '!', '?', ':', ';'], ',': [';', ':', '!', '?'], '-': ['–', '—', '_'],
+  },
+  _cvVariantes(k) {
+    if (!k || k.length !== 1) return null;
+    const l = this._CV_VARIANTES[k.toLowerCase()];
+    if (!l) return null;
+    return k !== k.toLowerCase() ? l.map(v => v.toUpperCase()) : l;
+  },
+
+  _CV_SVG: {
+    retour: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9.5l-5 5M12 9.5l5 5"/></svg>',
+    maj: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 4 12.5h4.5V20h7v-7.5H20z"/></svg>',
+    ligne: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>',
+    cherche: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><line x1="20" y1="20" x2="16" y2="16"/></svg>',
+    masquer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
+    gauche: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 6 9 12 15 18"/></svg>',
+    droite: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>',
+    systeme: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 15h8"/></svg>',
+  },
+
+  _cvDessiner() {
+    const cl = document.getElementById('cvClavier');
+    const el = this._cvEl;
+    if (!cl || !el) return;
+    const E = s => this._kdEsc(s);
+    const S = this._CV_SVG;
+    const multi = this._cvMulti(el);
+    const cherche = el.type === 'search' || el.getAttribute('enterkeyhint') === 'search';
+    const maj = this._cvMaj > 0;
+    const couche = this._CV_COUCHES[this._cvCouche] ? this._cvCouche : 'lettres';
+    let ponct = false;   // la rangée du bas : sa ponctuation en gris, comme les touches de fonction
+    const touche = k => {
+      switch (k) {
+        case 'retour': return `<button type="button" class="gm-touche gm-t-fn gm-t-retour" data-k="retour" aria-label="Effacer">${S.retour}</button>`;
+        case 'maj': return `<button type="button" class="gm-touche gm-t-fn cv-t-maj${maj ? ' on' : ''}${this._cvMaj === 2 ? ' verrou' : ''}" data-k="maj" aria-label="Majuscule">${S.maj}</button>`;
+        case 'entree': return `<button type="button" class="gm-touche gm-t-fn cv-t-entree" data-k="entree" aria-label="${multi ? 'Nouvelle ligne' : 'Valider'}">${multi ? S.ligne : cherche ? S.cherche : S.ok}</button>`;
+        case ' ': return `<button type="button" class="gm-touche gm-t-espace" data-k=" " aria-label="Espace">espace</button>`;
+        case 'c:sym1': return `<button type="button" class="gm-touche gm-t-fn cv-t-couche" data-k="c:sym1">?123</button>`;
+        case 'c:sym2': return `<button type="button" class="gm-touche gm-t-fn cv-t-couche" data-k="c:sym2">=\\&lt;</button>`;
+        case 'c:lettres': return `<button type="button" class="gm-touche gm-t-fn cv-t-couche" data-k="c:lettres">ABC</button>`;
+      }
+      if (/^[a-z]$/.test(k)) {
+        const v = maj ? k.toUpperCase() : k;
+        return `<button type="button" class="gm-touche" data-l="${k}" data-k="${v}">${v}</button>`;
+      }
+      return `<button type="button" class="gm-touche${ponct ? ' cv-t-ponct' : ''}" data-k="${E(k)}">${E(k)}</button>`;
+    };
+    const outil = (k, titre, txt) => `<button type="button" class="gm-touche cv-outil cv-o-${k}" data-k="${k}" aria-label="${titre}" title="${titre}">${S[k]}${txt ? `<span>${txt}</span>` : ''}</button>`;
+    cl.innerHTML = `<div class="gm-clavier-in">
+      <div class="gm-rangee cv-barre">
+        ${outil('masquer', 'Ranger le clavier')}
+        ${outil('gauche', 'Curseur à gauche')}
+        ${outil('droite', 'Curseur à droite')}
+        <span class="cv-barre-vide"></span>
+        ${outil('systeme', 'Écrire ici avec le clavier du téléphone', 'Clavier du téléphone')}
+      </div>
+      ${this._CV_COUCHES[couche].map((l, i) => { ponct = i === 3; return `<div class="gm-rangee gm-rangee-${i + 1}">${l.map(touche).join('')}</div>`; }).join('')}
+    </div>`;
+    cl.classList.toggle('cv-maj', maj);
+  },
+
+  // Majuscule ou pas : les lettres changent sur place, sans redessiner le
+  // clavier (une touche sous le doigt reste la même).
+  _cvMajMaj() {
+    const cl = document.getElementById('cvClavier');
+    if (!cl) return;
+    const maj = this._cvMaj > 0;
+    cl.classList.toggle('cv-maj', maj);
+    cl.querySelectorAll('.gm-touche[data-l]').forEach(b => {
+      const k = maj ? b.dataset.l.toUpperCase() : b.dataset.l;
+      if (b.dataset.k !== k) { b.dataset.k = k; b.textContent = k; }
+    });
+    const m = cl.querySelector('.cv-t-maj');
+    if (m) { m.classList.toggle('on', maj); m.classList.toggle('verrou', this._cvMaj === 2); }
+  },
+
+  // Le champ à servir, s'il est toujours là. Sinon le clavier se range.
+  _cvCible() {
+    const el = this._cvEl;
+    if (el && el.isConnected) {
+      if (document.activeElement !== el) el.focus({ preventScroll: true });
+      return el;
+    }
+    this._cvFermer();
+    return null;
+  },
+
+  _cvTouche(k) {
+    const el = this._cvCible();
+    if (!el) return;
+    switch (k) {
+      case 'maj': {
+        const t = Date.now();
+        if (this._cvMaj === 0) this._cvMaj = 1;
+        else if (this._cvMaj === 1) this._cvMaj = !this._cvMajAuto && t - (this._cvMajT || 0) < 380 ? 2 : 0;
+        else this._cvMaj = 0;
+        this._cvMajT = t;
+        this._cvMajAuto = false;
+        this._cvMajMaj();
+        return;
+      }
+      case 'c:sym1': case 'c:sym2': case 'c:lettres':
+        this._cvCouche = k.slice(2);
+        this._cvDessiner();
+        return;
+      case 'masquer':
+        this._cvFermer();
+        el.blur();
+        return;
+      case 'systeme': this._cvSysteme(el); return;
+      case 'entree': this._cvEntree(el); return;
+      case 'retour': this._cvEffacer(el); break;
+      case 'gauche': case 'droite': this._cvDeplacer(el, k === 'gauche' ? -1 : 1); break;
+      default:
+        this._cvInserer(el, k);
+        if (this._cvMaj === 1 && k.toLowerCase() !== k.toUpperCase()) { this._cvMaj = 0; this._cvMajAuto = false; this._cvMajMaj(); }
+    }
+    this._cvMajAutoMaj();
+    this._cvClavierTape(el, k);
+    this._cvVoirBientot();
+  },
+
+  // Les gestionnaires qui écoutent le relâcher d'une touche (Mot en focus
+  // retient ainsi où était le curseur) l'entendent aussi.
+  _cvClavierTape(el, k) {
+    const key = k === 'retour' ? 'Backspace' : k === 'gauche' ? 'ArrowLeft' : k === 'droite' ? 'ArrowRight' : k;
+    try { el.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true })); } catch (e) {}
+  },
+
+  _cvInserer(el, txt) {
+    let ok = false;
+    try { ok = document.execCommand('insertText', false, txt); } catch (e) {}
+    if (ok || el.isContentEditable) return;
+    // Repli : un champ nombre ou courriel n'expose pas son curseur.
+    const s = el.selectionStart, f = el.selectionEnd;
+    if (s == null) el.value = el.value + txt;
+    else el.setRangeText(txt, s, f, 'end');
+    el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: txt }));
+  },
+
+  _cvEffacer(el) {
+    let ok = false;
+    try { ok = document.execCommand('delete', false); } catch (e) {}
+    if (ok || el.isContentEditable) return;
+    const s = el.selectionStart, f = el.selectionEnd;
+    if (s == null) { if (!el.value) return; el.value = el.value.slice(0, -1); }
+    else if (s !== f) el.setRangeText('', s, f, 'end');
+    else if (s > 0) {
+      const n = /[\uDC00-\uDFFF]/.test(el.value[s - 1] || '') && s > 1 ? 2 : 1;
+      el.setRangeText('', s - n, s, 'end');
+    } else return;
+    el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }));
+  },
+
+  _cvDeplacer(el, d) {
+    if (el.isContentEditable) {
+      const sel = getSelection();
+      try { sel.modify('move', d < 0 ? 'backward' : 'forward', 'character'); } catch (e) {}
+      return;
+    }
+    const s = el.selectionStart, f = el.selectionEnd;
+    if (s == null) return;
+    const p = s !== f ? (d < 0 ? s : f) : Math.max(0, Math.min(el.value.length, s + d));
+    el.setSelectionRange(p, p);
+  },
+
+  // L'accent choisi remplace la lettre tapée à l'appui, si elle est encore
+  // juste avant le curseur.
+  _cvAccentuer(base, v) {
+    const el = this._cvCible();
+    if (!el) return;
+    if (el.isContentEditable) {
+      const sel = getSelection();
+      if (!sel.rangeCount || !sel.isCollapsed) return;
+      try { sel.modify('extend', 'backward', 'character'); } catch (e) { return; }
+      if (sel.toString() !== base) { sel.collapseToEnd(); return; }
+      this._cvInserer(el, v);
+    } else {
+      const s = el.selectionStart;
+      if (s == null) { if (el.value.endsWith(base)) { el.value = el.value.slice(0, -base.length) + v; el.dispatchEvent(new InputEvent('input', { bubbles: true })); } return; }
+      if (s !== el.selectionEnd || el.value.slice(s - base.length, s) !== base) return;
+      el.setSelectionRange(s - base.length, s);
+      this._cvInserer(el, v);
+    }
+    this._cvMajAutoMaj();
+  },
+
+  // Une ligne neuve dans un texte ; ailleurs, Entrée valide (le champ fait
+  // ce qu'il fait d'Entrée) et le clavier se range, comme celui du téléphone.
+  _cvEntree(el) {
+    const init = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true };
+    const libre = el.dispatchEvent(new KeyboardEvent('keydown', init));
+    try { el.dispatchEvent(new KeyboardEvent('keyup', init)); } catch (e) {}
+    if (!libre) return;
+    if (this._cvMulti(el)) {
+      if (el.isContentEditable) { try { document.execCommand('insertParagraph', false); } catch (e) {} }
+      else this._cvInserer(el, '\n');
+      if (this._cvMaj !== 2 && this._cvVeutMaj(el)) { this._cvMaj = 1; this._cvMajAuto = true; this._cvMajMaj(); }
+      this._cvVoirBientot();
+      return;
+    }
+    if (el.form && el.form.requestSubmit) { el.form.requestSubmit(); return; }
+    this._cvFermer();
+    if (document.activeElement === el) el.blur();
+  },
+
+  // « Clavier du téléphone » : ce champ-ci, le temps d'y écrire, retrouve
+  // le clavier d'Android. On le rouvre dans le geste même (au relâcher de
+  // la touche), sans quoi le téléphone refuserait de montrer son clavier.
+  _cvSysteme(el) {
+    el.dataset.cvSysteme = '1';
+    this._cvRestaurer(el);
+    this._cvFermer();
+    el.blur();
+    el.focus({ preventScroll: true });
+  },
+
+  // ── La majuscule de début de phrase ─────────────────────────
+  // Dans un texte (le carnet, une définition) ; pas dans un champ d'une
+  // ligne, où l'on tape le plus souvent un mot — sauf s'il la demande.
+  _cvVeutMaj(el) {
+    const a = (el.getAttribute('autocapitalize') || '').toLowerCase();
+    if (a === 'off' || a === 'none') return false;
+    if (a === 'on' || a === 'sentences' || a === 'words' || a === 'characters') return true;
+    return this._cvMulti(el);
+  },
+
+  _cvAvant(el) {
+    if (el.isContentEditable) {
+      const sel = getSelection();
+      if (!sel.rangeCount) return null;
+      const r = sel.getRangeAt(0);
+      if (!el.contains(r.startContainer)) return null;
+      // Une ligne neuve d'un éditeur est un bloc à part : le texte d'avant ne
+      // dit pas qu'on est allé à la ligne.
+      let bloc = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+      while (bloc && bloc !== el && !/^(DIV|P|LI|H\d|BLOCKQUOTE)$/.test(bloc.tagName)) bloc = bloc.parentElement;
+      const r2 = document.createRange();
+      r2.selectNodeContents(bloc || el);
+      r2.setEnd(r.startContainer, r.startOffset);
+      return r2.toString().slice(-200);
+    }
+    const s = el.selectionStart;
+    if (s == null) return String(el.value).slice(-200);
+    return el.value.slice(Math.max(0, s - 200), s);
+  },
+
+  _cvMajAutoMaj() {
+    const el = this._cvEl;
+    if (!el || this._cvMaj === 2) return;
+    if (this._cvMaj === 1 && !this._cvMajAuto) return;   // posée à la main : elle attend sa lettre
+    const avant = this._cvVeutMaj(el) ? this._cvAvant(el) : null;
+    const veut = avant !== null && /(^\s*|[.!?…]\s+|\n\s*)$/.test(avant);
+    this._cvMajAuto = veut;
+    if ((veut ? 1 : 0) !== this._cvMaj) { this._cvMaj = veut ? 1 : 0; this._cvMajMaj(); }
+  },
+
+  // ── Garder la ligne qu'on écrit au-dessus du clavier ────────
+  _cvVoirBientot() {
+    cancelAnimationFrame(this._cvVoirRaf);
+    this._cvVoirRaf = requestAnimationFrame(() => this._cvVoir());
+  },
+
+  _cvVoir() {
+    const el = this._cvEl;
+    if (!el || !el.isConnected) return;
+    // Le carnet d'un livre a déjà sa façon de suivre la ligne écrite.
+    if (el.id === 'kdNoteText' && this._kdNoteSuivre) { this._kdNoteSuivre(el); return; }
+    const cl = document.getElementById('cvClavier');
+    const bas = cl && !cl.hidden ? cl.getBoundingClientRect().top : window.innerHeight;
+    const r = el.getBoundingClientRect();
+    let y0 = r.top, y1 = r.bottom;
+    if (r.height > 90) {
+      // Un grand champ : c'est la ligne du curseur qui doit se voir.
+      if (el.tagName === 'TEXTAREA' && this._kdCaretY) {
+        const cs = getComputedStyle(el);
+        const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4 || 20;
+        const cy = r.top + this._kdCaretY(el) - el.scrollTop;
+        y0 = cy - 6; y1 = cy + lh + 6;
+      } else if (el.isContentEditable) {
+        const sel = getSelection();
+        if (sel.rangeCount && el.contains(sel.focusNode)) {
+          const rr = sel.getRangeAt(0).cloneRange();
+          rr.collapse(false);
+          const c = rr.getClientRects()[0] || rr.getBoundingClientRect();
+          if (c && c.height) { y0 = c.top - 6; y1 = c.bottom + 6; }
+        }
+      }
+    }
+    let sc = el.parentElement;
+    while (sc && sc !== document.body) {
+      const o = getComputedStyle(sc).overflowY;
+      if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break;
+      sc = sc.parentElement;
+    }
+    if (!sc || sc === document.body) return;
+    const sr = sc.getBoundingClientRect();
+    const haut = sr.top, basV = Math.min(sr.bottom, bas);
+    const marge = 14;
+    let d = 0;
+    if (y1 + marge > basV) d = y1 + marge - basV;
+    if (y0 - d - marge < haut) d = y0 - marge - haut;
+    if (Math.abs(d) < 1) return;
+    const sb = sc.style.scrollBehavior;
+    sc.style.scrollBehavior = 'auto';
+    sc.scrollTop += d;
+    sc.style.scrollBehavior = sb;
+  },
+
+  // ── Le réglage ──────────────────────────────────────────────
+  setClavierApp(on) {
+    this.settings.clavierApp = !!on;
+    this.saveSettings();
+    if (!on) {
+      // Chaque champ retrouve son clavier d'origine.
+      document.querySelectorAll('[data-cv-im]').forEach(el => this._cvRestaurer(el));
+      if (this._cvEl) this._cvFermer();
+    }
+    this._cvSurveiller();
+    this.showToast(on ? 'Clavier de l’appli activé' : 'Le clavier du téléphone revient partout');
+  },
+
+  // ── Le câblage commun aux deux claviers ─────────────────────
+  // Une touche agit dès qu'on la touche, comme sur un vrai clavier ; celles
+  // de « repete » se répètent si on les garde enfoncées ; celles
+  // d'« auRelacher » (Vérifier, Entrée…) attendent qu'on lève le doigt —
+  // ce qu'elles font apparaître ne se retrouve pas sous un doigt encore
+  // posé. Garder le doigt sur une touche qui a des variantes les ouvre au-
+  // dessus : on glisse jusqu'à la bonne, on lève le doigt, elle remplace ce
+  // qui a été tapé à l'appui. Lever sans bouger prend la première ;
+  // descendre loin sous la touche renonce.
+  //
+  // o : { touche(k), variantes(k) → liste | null, accentuer(k, v), repete, auRelacher }
+  _clavierBrancher(cl, o) {
+    const repete = o.repete || new Set(['retour']);
+    const auRelacher = o.auRelacher || new Set();
+    let rep = null, long = null, attente = null, dernier = 0;
+    const relacher = () => {
+      clearTimeout(rep); clearInterval(rep); rep = null;
+      // Chaque appui garde sa lueur au moins 90 ms ; celle d'un nouvel appui
+      // sur la même touche n'est pas éteinte par l'ancien.
+      cl.querySelectorAll('.appui').forEach(b => {
+        const t0 = b.dataset.t;
+        setTimeout(() => { if (b.dataset.t === t0 && !b.classList.contains('long')) b.classList.remove('appui'); }, Math.max(0, 90 - (Date.now() - (+t0 || 0))));
+      });
+    };
+    const fermerAccents = () => {
+      if (!long) return;
+      clearTimeout(long.minuteur);
+      if (long.pop) long.pop.remove();
+      long.b.classList.remove('long');
+      long = null;
+    };
+    const ouvrirAccents = () => {
+      const l = long;
+      if (!l || !cl.isConnected || !l.b.isConnected) return;
+      const kr = l.b.getBoundingClientRect(), cr = cl.getBoundingClientRect();
+      const pop = document.createElement('div');
+      pop.className = 'gm-variantes';
+      pop.setAttribute('aria-hidden', 'true');
+      pop.innerHTML = l.liste.map((v, i) => `<span class="${i ? '' : 'on'}">${this._kdEsc(v)}</span>`).join('');
+      cl.appendChild(pop);
+      // La première juste au-dessus de la touche, les autres à sa droite (ou
+      // décalées vers la gauche au bord de l'écran).
+      const w = pop.offsetWidth, h = pop.offsetHeight, s0 = pop.firstElementChild;
+      const x = Math.max(4, Math.min(cr.width - w - 4, kr.left - cr.left + kr.width / 2 - (s0.offsetLeft + s0.offsetWidth / 2)));
+      pop.style.left = x + 'px';
+      pop.style.top = (kr.top - cr.top - h - 6) + 'px';
+      l.pop = pop;
+      l.choix = 0;
+      l.b.classList.add('long');
+      if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
+    };
+    const viser = e => {
+      const l = long;
+      if (!l || !l.pop) return;
+      // Un doigt qui n'a pas bougé garde la première.
+      if (!l.bouge && Math.hypot(e.clientX - l.x0, e.clientY - l.y0) < 12) return;
+      l.bouge = true;
+      const pr = l.pop.getBoundingClientRect(), kr = l.b.getBoundingClientRect();
+      const n = l.liste.length;
+      let i = Math.floor((e.clientX - pr.left) / (pr.width / n));
+      i = Math.max(0, Math.min(n - 1, i));
+      if (e.clientY > kr.bottom + 34) i = -1;
+      if (i === l.choix) return;
+      l.choix = i;
+      [...l.pop.children].forEach((s, j) => s.classList.toggle('on', j === i));
+    };
+    cl.addEventListener('pointerdown', e => {
+      const b = e.target.closest('.gm-touche');
+      e.preventDefault();
+      if (!b || long) return;   // un doigt à la fois pendant qu'on choisit une variante
+      dernier = Date.now();
+      b.dataset.t = dernier;
+      b.classList.add('appui');
+      const k = b.dataset.k;
+      if (auRelacher.has(k)) { attente = b; return; }
+      attente = null;
+      // Les variantes se lisent avant la frappe : une majuscule d'un coup
+      // retombe en minuscule dès la lettre tapée.
+      const liste = o.variantes ? o.variantes(k) : null;
+      o.touche(k);
+      if (repete.has(k)) {
+        clearTimeout(rep); clearInterval(rep);
+        rep = setTimeout(() => { rep = setInterval(() => o.touche(k), 70); }, 420);
+      } else if (liste && liste.length) {
+        try { b.setPointerCapture(e.pointerId); } catch (err) {}
+        long = { b, k, liste, id: e.pointerId, x0: e.clientX, y0: e.clientY, minuteur: setTimeout(ouvrirAccents, 330), pop: null, choix: -1, bouge: false };
+      }
+    });
+    cl.addEventListener('pointermove', e => { if (long && e.pointerId === long.id) viser(e); });
+    const lever = e => {
+      if (long && e.pointerId === long.id) {
+        if (long.pop) {
+          if (e.type === 'pointerup') viser(e);
+          if (e.type === 'pointerup' && long.choix >= 0) o.accentuer(long.k, long.liste[long.choix]);
+        }
+        fermerAccents();
+      }
+      relacher();
+    };
+    cl.addEventListener('pointerup', lever);
+    cl.addEventListener('pointercancel', lever);
+    cl.addEventListener('lostpointercapture', e => { if (long && e.pointerId === long.id) fermerAccents(); });
+    cl.addEventListener('click', e => {
+      const b = e.target.closest('.gm-touche');
+      if (!b) return;
+      // La touche qui attendait qu'on lève le doigt — et pas une autre.
+      if (attente === b) { attente = null; o.touche(b.dataset.k); return; }
+      // Le clic qui suit un appui déjà traité ; un lecteur d'écran, lui,
+      // envoie un clic sans toucher.
+      if (Date.now() - dernier < 800) return;
+      o.touche(b.dataset.k);
+    });
+    cl.addEventListener('contextmenu', e => e.preventDefault());
+  },
+};
   </script>
   <script>
 // ============================================================
@@ -19708,6 +20445,7 @@ const KO_VOICES = [
     defComplexPrompt: '',
     defFontSize: 14,
     gmModel: '',              // phrases proposées par l'IA dans La Grammaire
+    clavierApp: true,         // le clavier de l'appli dans tous les champs (écran tactile)
   },
   scores: {},
   recording: false,
@@ -19905,6 +20643,7 @@ const KO_VOICES = [
     }
     this.setupSpeechSynthVoices();
     this._setupLongPress();
+    this._cvBrancher();
     this._navBrancherRetour();
     this._grDemarrerReprise();
     this._syncStartAuto();
@@ -20286,6 +21025,8 @@ const KO_VOICES = [
     window.addEventListener('popstate', (e) => {
       // Un retour que nous avons nous-mêmes déclenché : le travail est fait.
       if (this._navAbsorber > 0) { this._navAbsorber--; return; }
+      // Le clavier de l'appli se range d'abord, comme celui du téléphone.
+      if (this._cvFermerParRetour()) { this._navMarche(); return; }
       // Une fenêtre modale se ferme d'abord, et consomme la pression.
       if (this._navFermerModale()) { this._navMarche(); return; }
       // On lit la profondeur où le navigateur nous a posés. C'est lui qui
@@ -25741,6 +26482,18 @@ Génère un nouveau passage de longueur similaire. Réponds avec UNIQUEMENT le t
                 <option value="grenier" ${this.settings.launchScreen === 'grenier' ? 'selected' : ''}>Le Grenier</option>
                 <option value="grammaire" ${this.settings.launchScreen === 'grammaire' ? 'selected' : ''}>La Grammaire</option>
               </select>
+            </div>
+            <div class="settings-row" style="gap:12px">
+              <div class="settings-label" style="flex:1;min-width:0">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 15h8"/></svg>
+                <span>Clavier de l'appli
+                  <span style="display:block;font-size:11px;color:var(--text3);font-weight:400;margin-top:2px;line-height:1.35">Sur le téléphone, partout où l'on écrit : celui d'Android ne s'ouvre plus</span>
+                </span>
+              </div>
+              <label class="toggle" style="flex-shrink:0">
+                <input type="checkbox" id="clavierAppToggle" ${this.settings.clavierApp !== false ? 'checked' : ''} onchange="App.setClavierApp(this.checked)">
+                <span class="toggle-slider"></span>
+              </label>
             </div>
             <div class="settings-row">
               <div class="settings-label">
@@ -32261,6 +33014,10 @@ Réponds UNIQUEMENT avec ce JSON :
         <button class="kd-btn kd-btn-ghost" onclick="App._kdNoteSave(true); App._kdOpenBook('${this._kdJs(book.id)}')">
           Ses mots
         </button>
+        <button class="kd-btn kd-btn-ghost kd-suite" onclick="App._kdNoteSuite()" title="Aller à la première ligne libre, sous ce que tu as écrit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="4" x2="12" y2="17"/><polyline points="6 11 12 17 18 11"/><line x1="5" y1="21" x2="19" y2="21"/></svg>
+          Écrire à la suite
+        </button>
       </div>
 
       <div class="kd-note-head">
@@ -32420,6 +33177,37 @@ Réponds UNIQUEMENT avec ce JSON :
     ta.focus();
     ta.setSelectionRange(ta.value.length, ta.value.length);
     this._kdNoteSuivre(ta);
+  },
+
+  // Le bouton du haut : descendre d'un coup sous ce qu'on a déjà écrit, sur
+  // la première ligne libre, le curseur posé. Une note longue se reprend
+  // ainsi sans faire défiler toute la page à la main. Si la dernière ligne
+  // est écrite, on en ouvre une neuve ; s'il reste déjà des lignes vides
+  // sous le texte, on prend la première d'entre elles.
+  _kdNoteSuite() {
+    const ta = document.getElementById('kdNoteText');
+    if (!ta) return;
+    const v = ta.value;
+    const fin = v.replace(/\s+$/, '').length;
+    let pos;
+    if (!fin) pos = 0;
+    else {
+      const saut = v.indexOf('\n', fin);
+      if (saut < 0) {
+        ta.value = v + '\n';
+        this._kdNoteGrow(ta);
+        this._kdNoteSave(false);
+        pos = ta.value.length;
+      } else pos = saut + 1;
+    }
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(pos, pos);
+    const main = document.getElementById('main');
+    if (main) main.style.scrollBehavior = 'auto';
+    this._kdNoteSuivre(ta);
+    // Le clavier (celui de l'appli ou du téléphone) met un instant à
+    // s'ouvrir et réduit la place : on recale la ligne quand il est là.
+    setTimeout(() => { if (document.activeElement === ta) this._kdNoteSuivre(ta); }, 350);
   },
 
   _kdNoteSave(tout_de_suite) {
@@ -33590,7 +34378,7 @@ Réponds UNIQUEMENT avec ce JSON :
 };
 
 // La Grammaire vit dans ses propres scripts : on la greffe avant le démarrage.
-    Object.assign(App, GM_APP);
+    Object.assign(App, GM_APP, CV_APP);
 
 // Démarrer l'application
     App.init();

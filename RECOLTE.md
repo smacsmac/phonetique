@@ -157,6 +157,14 @@ Le reste de la page est une feuille réglée, pour résumer ce que tu as lu.
   faire quoi que ce soit.
 - Toucher **n'importe quelle ligne plus bas** y amène le curseur : la page se
   complète du nombre de retours à la ligne qu'il faut, comme sur un vrai carnet.
+- **Écrire à la suite**, en haut à droite de la page, descend d'un coup sous
+  ce que tu as déjà écrit et pose le curseur sur **la première ligne libre** :
+  si la dernière ligne est écrite, une ligne neuve s'ouvre ; s'il reste des
+  lignes vides sous le texte, c'est la première d'entre elles. Le clavier
+  s'ouvre, la ligne reste en vue au-dessus de lui. Plus besoin de faire
+  défiler une longue note à la main.
+- Sur le téléphone, on y écrit avec le **clavier de l'appli**, majuscule
+  automatique en début de phrase comprise — voir [CLAVIER.md](CLAVIER.md).
 - L'écriture s'enregistre seule, une demi-seconde après la dernière frappe.
 
 > L'alignement tient à une seule chose : la hauteur de ligne du texte vaut
