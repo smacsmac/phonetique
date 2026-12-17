@@ -269,11 +269,29 @@ favorites.
 ### D'autres phrases, proposées par l'IA
 
 Avec une clé OpenRouter (la même que pour le reste de Phonétique, dans
-**Paramètres**), la fiche d'une notion offre **✨ Proposer 8 phrases**. L'IA
+**Paramètres**), la fiche d'une notion offre **✨ Proposer 10 phrases**. L'IA
 écrit des phrases nouvelles sur le modèle de la banque ; elles s'affichent
 cochées, tu **décoches celles qui sonnent faux**, et seules les autres
 rejoignent la banque. Une phrase dont un leurre serait en fait une bonne
 réponse est écartée d'office. Une phrase ajoutée se **retire** depuis la fiche.
+
+Pendant que l'IA écrit, le bouton compte les secondes : un gros modèle peut
+prendre une demi-minute ou plus. L'appli lui laisse **de la place** (un modèle
+qui réfléchit avant d'écrire ne s'arrête plus en route) et lit ce qu'il rend
+même mal présenté : entouré de texte ou de ` ```json `, rangé dans un objet,
+ou **coupé** — on garde alors les phrases restées entières. Un raté du
+serveur (réponse vide, erreur 5xx) est redemandé une fois. Et si ça échoue
+quand même, le message dit **pourquoi** :
+
+| Message | Ce qu'il faut faire |
+|---|---|
+| modèle introuvable : « … » | corriger son nom dans Paramètres › Intelligence artificielle › Grammaire |
+| clé OpenRouter refusée · crédit OpenRouter épuisé | voir la clé ou le crédit sur OpenRouter |
+| le modèle a manqué de place avant d'écrire | il réfléchit trop : en prendre un autre |
+| réponse vide du serveur · l'IA n'a pas répondu à temps | réessayer un peu plus tard |
+| réponse illisible · aucune phrase exploitable | réessayer, ou changer de modèle |
+
+Avant, toutes ces erreurs se réduisaient à « Unexpected end of JSON input ».
 
 Le modèle se choisit dans **Paramètres › Intelligence artificielle ›
 ✦ Grammaire**, comme pour les définitions ; laissé vide, c'est le modèle

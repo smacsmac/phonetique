@@ -209,6 +209,7 @@ body::before {
   cursor: pointer;
   transition: all 0.2s;
   line-height: 1;
+  color: var(--text2);   /* une maison sans couleur à elle reste lisible */
 }
 .home-btn:hover { border-color: var(--border-bright); background: var(--surface2); }
 
@@ -285,6 +286,8 @@ body::before {
   justify-content: space-between;
   padding: 24px 20px 8px;
 }
+/* Les sons : la maison et les scores au-dessus, le titre dessous. */
+.home-header.sons-header { padding-top: 4px; }
 
 .app-logo {
   display: flex;
@@ -18112,7 +18115,7 @@ Object.assign(GM_APP, {
           ${cle
             ? `<p class="gm-note">L'IA écrit des phrases nouvelles sur cette notion. Tu les relis et tu ne gardes que celles qui sonnent juste : elles rejoignent la banque, sans toucher à ta maîtrise.</p>
                <p class="gm-note">Modèle : <b>${this._gmE(this.settings.gmModel || this.settings.openrouterModel || 'openai/gpt-4o-mini')}</b> — à changer dans Paramètres › Intelligence artificielle › Grammaire.</p>
-               <button class="gm-btn2 plein" id="gmIaBtn" onclick="App.gmGenerer('${id}')">Proposer 8 phrases</button>`
+               <button class="gm-btn2 plein" id="gmIaBtn" onclick="App.gmGenerer('${id}')">Proposer ${this.GM_IA_N} phrases</button>`
             : `<p class="gm-note">Avec une clé OpenRouter (Paramètres), l'IA peut proposer de nouvelles phrases que tu valides une à une.</p>`}
         </section>
       </div>`;
@@ -18292,14 +18295,34 @@ Object.assign(GM_APP, {
   // ── De nouvelles phrases, proposées par l'IA ────────────────
   // Rien n'entre dans la banque sans être relu : les phrases proposées
   // s'affichent, cochées, et seules celles qu'on garde sont ajoutées.
+  // ── D'autres phrases, écrites par l'IA ─────────────────────
+  // La réponse d'un modèle n'est pas toujours propre : une erreur de l'API
+  // (modèle inconnu, crédit épuisé) arrive sans « choices » ; un modèle qui
+  // réfléchit avant d'écrire peut épuiser sa place et rendre un texte vide ;
+  // une réponse coupée garde ses premières phrases entières. On dit donc la
+  // vraie raison d'un échec, et on garde tout ce qui est lisible.
+  GM_IA_N: 10,
+
   async gmGenerer(id) {
     const t = this._gmTopic(id);
     if (!t || !this.settings.openrouterKey) return;
+    if (this._gmIaEnVol) return;
+    this._gmIaEnVol = true;
+    const N = this.GM_IA_N;
     const btn = document.getElementById('gmIaBtn');
-    if (btn) { btn.disabled = true; btn.textContent = 'L\'IA écrit…'; }
+    const t0 = Date.now();
+    const montrer = () => {
+      const b = document.getElementById('gmIaBtn');
+      if (!b) return;
+      const sec = Math.round((Date.now() - t0) / 1000);
+      b.disabled = true;
+      b.textContent = 'L\'IA écrit…' + (sec >= 3 ? ` ${sec} s` : '');
+    };
+    montrer();
+    const minuteur = setInterval(montrer, 1000);
     const exemples = this._gmMelanger(this._gmItems(id).slice()).slice(0, 8)
       .map(it => '- ' + it.avant + '[' + it.rep.join('/') + ']' + it.apres + (it.ind ? '  (indice : ' + it.ind + ')' : '')).join('\n');
-    const prompt = `Tu es professeur de français langue étrangère et éditeur exigeant. Écris 8 NOUVELLES phrases d'exercice à trou pour la notion « ${t.nom} » (niveau ${t.niv} du CECRL).
+    const prompt = `Tu es professeur de français langue étrangère et éditeur exigeant. Écris ${N} NOUVELLES phrases d'exercice à trou pour la notion « ${t.nom} » (niveau ${t.niv} du CECRL).
 Règle : ${t.regle || ''}
 Construction : ${t.forme || ''}
 Phrases déjà dans la banque (n'en reprends aucune, et varie les verbes et les situations) :
@@ -18313,21 +18336,46 @@ Exigences :
 - indice : l'infinitif si le trou est un verbe, sinon une chaîne vide.
 - difficulte : 1 (facile), 2 (moyenne) ou 3 (difficile), et varie-les.
 - explication : une phrase courte qui dit pourquoi.
-Réponds UNIQUEMENT par un tableau JSON, sans texte autour :
+Réponds UNIQUEMENT par un tableau JSON de ${N} objets, sans texte autour ni balises de code :
 [{"phrase":"…[réponse]…","leurres":["…","…","…"],"indice":"…","difficulte":2,"explication":"…"}]`;
     try {
-      const resp = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${this.settings.openrouterKey}`, 'Content-Type': 'application/json', 'HTTP-Referer': window.location.href },
-        body: JSON.stringify({ model: this.settings.gmModel || this.settings.openrouterModel || 'openai/gpt-4o-mini', messages: [{ role: 'user', content: prompt }], max_tokens: 2500, temperature: 0.8 }),
-      });
-      const data = await resp.json();
-      const txt = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
-      const json = txt.slice(txt.indexOf('['), txt.lastIndexOf(']') + 1);
-      const liste = JSON.parse(json);
+      const modele = this.settings.gmModel || this.settings.openrouterModel || 'openai/gpt-4o-mini';
+      // De la place pour un modèle qui réfléchit d'abord (on ne paie que ce
+      // qui est écrit) ; s'il n'en offre pas tant, on redemande plus court.
+      const demander = async max => {
+        let r;
+        try {
+          r = await this._aiFetch({ model: modele, messages: [{ role: 'user', content: prompt }], max_tokens: max, temperature: 0.8 }, 150000);
+        } catch (e) {
+          throw new Error(e && e.name === 'AbortError' ? 'l\'IA n\'a pas répondu à temps (2 min 30)' : 'pas de réseau');
+        }
+        const brut = await r.text();
+        let d = null;
+        try { d = brut.trim() ? JSON.parse(brut) : null; } catch (e) {}
+        return { resp: r, data: d };
+      };
+      let { resp, data } = await demander(8000);
+      // Un raté du serveur (réponse vide, erreur 5xx) arrive : on redemande
+      // une fois, si l'attente n'a pas déjà été longue.
+      if ((!data || resp.status >= 500) && Date.now() - t0 < 60000) ({ resp, data } = await demander(8000));
+      const trop = e => /max_tokens|maximum.*tokens|context length|requested parameters/i.test(String((e && e.message) || ''));
+      if (data && data.error && trop(data.error)) ({ resp, data } = await demander(3500));
+      if (data && data.error) throw new Error(this._gmIaErreur(data.error, resp.status));
+      if (!resp.ok) throw new Error(`le serveur a répondu ${resp.status}`);
+      if (!data) throw new Error('réponse vide du serveur');
+      const choix = data.choices && data.choices[0];
+      if (choix && choix.error) throw new Error(this._gmIaErreur(choix.error, resp.status));
+      const txt = this._gmIaTexte(choix && choix.message && choix.message.content);
+      if (!txt.trim()) {
+        throw new Error(choix && choix.finish_reason === 'length'
+          ? 'le modèle a manqué de place avant d\'écrire (il réfléchit trop) — essaie-en un autre'
+          : 'le modèle n\'a rien écrit');
+      }
+      const liste = this._gmIaListe(txt);
+      if (!liste.length) throw new Error('réponse illisible — réessaie, ou change de modèle');
       const propo = [];
       const deja = new Set(this._gmItems(id).map(it => it.key));
-      for (const x of Array.isArray(liste) ? liste : []) {
+      for (const x of liste) {
         if (!x || typeof x.phrase !== 'string') continue;
         const phrase = x.phrase.replace(/\|/g, ' ').trim();
         if ((phrase.match(/\[/g) || []).length !== 1 || (phrase.match(/\]/g) || []).length !== 1) continue;
@@ -18341,13 +18389,68 @@ Réponds UNIQUEMENT par un tableau JSON, sans texte autour :
         deja.add(it.key);
         propo.push({ s, d, it });
       }
-      if (!propo.length) throw new Error('aucune phrase exploitable');
+      if (!propo.length) throw new Error('aucune phrase exploitable — réessaie');
       this._gmPropositions = { id, propo };
       this._gmMontrerPropositions();
     } catch (e) {
-      this.showToast('La génération a échoué : ' + (e.message || 'erreur'));
+      this.showToast('La génération a échoué : ' + ((e && e.message) || 'erreur'));
+    } finally {
+      clearInterval(minuteur);
+      this._gmIaEnVol = false;
+      const b = document.getElementById('gmIaBtn') || btn;
+      if (b) { b.disabled = false; b.textContent = `Proposer ${N} phrases`; }
     }
-    if (btn) { btn.disabled = false; btn.textContent = 'Proposer 8 phrases'; }
+  },
+
+  // L'erreur telle qu'OpenRouter la donne, dite simplement.
+  _gmIaErreur(err, statut) {
+    const msg = String((err && (err.message || err.code)) || '').trim();
+    const code = +((err && err.code) || statut || 0);
+    if (code === 401) return 'clé OpenRouter refusée (Paramètres)';
+    if (code === 402) return 'crédit OpenRouter épuisé';
+    if (code === 429) return 'trop de demandes, réessaie dans un moment';
+    if (/not a valid model|no endpoints found for|model.*(not found|does not exist)/i.test(msg)) return `modèle introuvable : « ${this.settings.gmModel || this.settings.openrouterModel || 'openai/gpt-4o-mini'} » (Paramètres › Intelligence artificielle › Grammaire)`;
+    return msg ? msg.slice(0, 160) : `erreur ${code || 'inconnue'}`;
+  },
+
+  // Le texte d'une réponse : une chaîne, ou des morceaux (certains modèles).
+  _gmIaTexte(c) {
+    if (typeof c === 'string') return c;
+    if (Array.isArray(c)) return c.map(p => typeof p === 'string' ? p : (p && p.type === 'text' && p.text) || '').join('');
+    return '';
+  },
+
+  // Les phrases d'une réponse : le tableau JSON, même entouré de texte ou de
+  // ```json, même rangé dans un objet ; et s'il est coupé en route, chacun
+  // de ses objets restés entiers.
+  _gmIaListe(txt) {
+    const t = String(txt).replace(/```(?:json)?/gi, '');
+    const tableau = v => Array.isArray(v) ? v
+      : v && typeof v === 'object' ? (Object.values(v).find(Array.isArray) || (typeof v.phrase === 'string' ? [v] : [])) : [];
+    const a = t.indexOf('['), b = t.lastIndexOf(']');
+    if (a >= 0 && b > a) { try { const l = tableau(JSON.parse(t.slice(a, b + 1))); if (l.length) return l; } catch (e) {} }
+    const o = t.indexOf('{'), f = t.lastIndexOf('}');
+    if (o >= 0 && f > o) { try { const l = tableau(JSON.parse(t.slice(o, f + 1))); if (l.length) return l; } catch (e) {} }
+    // Coupé : on relève un à un les objets { … } complets (les crochets du
+    // trou, dans les chaînes, ne comptent pas).
+    const out = [];
+    let prof = 0, debut = -1, chaine = false, echap = false;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (chaine) {
+        if (echap) echap = false;
+        else if (c === '\\') echap = true;
+        else if (c === '"') chaine = false;
+        continue;
+      }
+      if (c === '"') chaine = true;
+      else if (c === '{') { if (prof++ === 0) debut = i; }
+      else if (c === '}' && prof > 0 && --prof === 0 && debut >= 0) {
+        try { const x = JSON.parse(t.slice(debut, i + 1)); if (x && typeof x.phrase === 'string') out.push(x); } catch (e) {}
+        debut = -1;
+      }
+    }
+    return out;
   },
 
   _gmMontrerPropositions() {
@@ -21306,17 +21409,19 @@ const KO_VOICES = [
   // tuile de l'accueil y mène ; « home » est resté son nom dans le code.
   renderHome() {
     const cats = APP_DATA.categories;
+    // La maison en haut à gauche, comme sur les autres écrans ; les scores
+    // des sons juste à côté.
     document.getElementById('main').innerHTML = `
-      <div class="home-header">
+      <div class="screen-header">
+        ${this._navMaison('#60A5FA')}
+        <button class="back-btn" onclick="App.navigate('scores')" title="Scores">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </button>
+      </div>
+      <div class="home-header sons-header">
         <div class="app-logo">
           <div class="logo-full"><span class="logo-ph" style="word-spacing:-0.3em">Les sons</span></div>
           <div class="logo-tagline">Maîtrisez les sons du français</div>
-        </div>
-        <div class="header-actions">
-          <button class="icon-btn" onclick="App.navigate('labo')" title="Accueil">${this._navSvg('maison')}</button>
-          <button class="icon-btn" onclick="App.navigate('scores')" title="Scores">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          </button>
         </div>
       </div>
       <div class="category-grid">
@@ -26446,7 +26551,7 @@ Génère un nouveau passage de longueur similaire. Réponds avec UNIQUEMENT le t
 
     document.getElementById('main').innerHTML = `
       <div class="screen-header">
-        ${this._navMaison()}
+        ${this._navMaison('#60A5FA')}
         <button class="back-btn" onclick="App.goBack()" title="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polyline points="15 18 9 12 15 6"/></svg></button>
         <div class="lang-flags">${this.flagsHTML()}</div>
         <div class="screen-title">Mes Scores</div>
@@ -26518,7 +26623,7 @@ Génère un nouveau passage de longueur similaire. Réponds avec UNIQUEMENT le t
     const chevSvg = `<svg class="settings-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>`;
     document.getElementById('main').innerHTML = `
       <div class="screen-header">
-        ${this._navMaison()}
+        ${this._navMaison('#2DD4BF')}
         <button class="back-btn" onclick="App.goBack()" title="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polyline points="15 18 9 12 15 6"/></svg></button>
         <div class="lang-flags">${this.flagsHTML()}</div>
         <div class="screen-title">Paramètres</div>
