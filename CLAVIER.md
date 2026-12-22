@@ -66,6 +66,34 @@ appui long sélectionne et propose **Coller**, comme d'habitude.
 Le **retour d'Android** range d'abord le clavier ; une deuxième pression
 recule d'un écran.
 
+## Le Grenier, au clavier d'un ordinateur
+
+Pendant une séance du Grenier, sur un ordinateur (ou une tablette avec un
+clavier), quatre touches à la suite notent la carte, et une cinquième la
+retourne :
+
+| touche | |
+|---|---|
+| **Q** | À revoir |
+| **W** | Difficile |
+| **E** | Bien |
+| **R** | Facile |
+| **V** | voir le verso — et, au verso, retourner au recto : la même touche fait l'aller et le retour |
+
+C'est la **place** de la touche qui compte, pas sa lettre : sur un clavier
+AZERTY, ce sont les mêmes quatre touches en haut à gauche (`A Z E R`). Une
+touche **clique le bouton qu'on voit**, et ne fait rien quand il n'est pas là
+(fin de séance, autre écran). Elle se tait quand on écrit (la définition, le
+contexte), avec Ctrl, Alt ou ⌘ (Ctrl+R et Ctrl+W restent au navigateur), et
+quand elle se répète : une touche gardée enfoncée ne note qu'une carte.
+L'infobulle de chaque bouton rappelle sa touche.
+
+Dans le hub, Phonétique est dans un cadre : un clic dans la page lui donne
+le clavier.
+
+Dans le code : `_grClavierBrancher` et `_GR_TOUCHES`, à côté de
+`_grFlipCard`.
+
 ## Ce qui bouge quand il s'ouvre
 
 Comme celui du téléphone, il pousse l'appli au-dessus de lui : l'écran
