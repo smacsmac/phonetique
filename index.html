@@ -1860,14 +1860,35 @@ body::before {
   display: none;
   gap: 6px;
 }
+/* Choisie, la ligne échange son haut-parleur contre « déplacer » et la
+   corbeille, un peu moins hauts : elle perdait 2 px, et tout ce qui la
+   suit remontait d'autant sous le doigt. Elle garde sa hauteur. */
+.rep-word-row { min-height: 44px; }
 .rep-word-row.rep-selected .rep-word-ctx { display: flex; }
 .rep-word-row.rep-selected .rep-word-quick-btns { display: none; }
 
-/* Compare bar — shown when 2 words selected */
+/* LA BARRE DE SÉLECTION — comparer, déplacer, supprimer. Elle se pose
+   juste AU-DESSUS DU DOSSIER du mot qu'on vient de choisir (voir
+   `_repUpdateCompareBar`), pas en tête de tous les dossiers : là, on la
+   cherchait des yeux, et en paraissant elle poussait toute la liste sous
+   le doigt. La page compense sa hauteur : le mot reste sous le pouce. */
+/* De la marge sous le dernier dossier : en bas de page, la page ne
+   pourrait pas défiler d'autant que la barre est haute, et le mot
+   bougerait quand même. */
+.repertoire-container { overflow-anchor: none; padding-bottom: 140px; }
+/* Deux lignes, toujours les mêmes : le mot choisi et ✕ en haut, les gestes
+   dessous. Sur un téléphone, tout de front ne tenait pas, et la barre se
+   cassait n'importe où. */
+.rep-compare-bar .rep-compare-bar-label { order: 0; flex: 1 1 calc(100% - 44px); }
+.rep-compare-bar .rep-compare-cancel { order: 1; }
+.rep-compare-bar .rep-compare-go,
+.rep-compare-bar .rep-move-sel,
+.rep-compare-bar .rep-delete-sel { order: 2; }
 .rep-compare-bar {
   display: none;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   background: rgba(20,184,166,0.12);
   border: 1px solid rgba(20,184,166,0.4);
   border-radius: var(--radius-sm);
@@ -1876,7 +1897,7 @@ body::before {
 }
 .rep-compare-bar.visible { display: flex; }
 .rep-compare-bar-label {
-  flex: 1;
+  flex: 1 1 auto; min-width: 0;
   font-size: 13px;
   color: #14B8A6;
   font-weight: 600;
@@ -1909,6 +1930,21 @@ body::before {
   white-space: nowrap;
 }
 .rep-delete-sel:hover { background: rgba(248,113,113,0.25); }
+.rep-move-sel {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(20,184,166,0.1);
+  border: 1px solid rgba(20,184,166,0.45);
+  border-radius: 8px;
+  padding: 7px 12px;
+  color: #14B8A6;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: var(--font-body);
+  white-space: nowrap;
+}
+.rep-move-sel svg { width: 13px; height: 13px; }
+.rep-move-sel:hover { background: rgba(20,184,166,0.2); }
 .rep-compare-cancel {
   background: none;
   border: none;
@@ -4619,6 +4655,15 @@ button { font-family: var(--font-body); -webkit-tap-highlight-color: transparent
 }
 .grenier-done-stat-val { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
 .grenier-done-stat-lbl { font-size: 10px; color: var(--text3); text-transform: uppercase; }
+/* « Retour aux paquets » prend `flex: 1` de son style commun : dans cette
+   colonne, il s'étirait sur toute la hauteur libre. Ici, sa taille. */
+.grenier-done-screen > .grenier-btn-primary { flex: 0 0 auto; width: 100%; }
+.grenier-done-annuler {
+  display: inline-flex; align-items: center; gap: 7px; margin-top: 14px; cursor: pointer;
+  background: none; border: 1px solid var(--gr-border-bright, rgba(255,140,60,0.4)); border-radius: 999px;
+  padding: 9px 16px; font: inherit; font-size: 13px; color: var(--gr-orange2, #FFA559);
+}
+.grenier-done-annuler svg { width: 15px; height: 15px; }
 
 /* ── Labo tile orange override ──────────────────────────────── */
 .labo-tile-grenier {
@@ -4908,6 +4953,31 @@ button { font-family: var(--font-body); -webkit-tap-highlight-color: transparent
   color: #A78BFA; font-size: 26px; line-height: 1; font-family: var(--font-body);
 }
 .kd-chrono-plus:active { background: rgba(139,92,246,0.14); }
+/* Un livre caché ne paraît qu'en mode « livres cachés » : pâle, marqué
+   d'un œil barré, à sa place dans son année. */
+.kd-chrono-cache .kd-cover { opacity: 0.32; filter: grayscale(0.6); }
+.kd-chrono-cache-oeil {
+  position: absolute; top: 4px; left: 4px; width: 18px; height: 18px;
+  display: grid; place-items: center; border-radius: 999px;
+  background: rgba(13,11,20,0.82); color: #F87171;
+}
+.kd-chrono-cache-oeil svg { width: 11px; height: 11px; }
+.kd-chip-n { font-size: 10px; font-weight: 700; margin-left: 3px; }
+.kd-chrono-cache-dit {
+  font-size: 11px; color: #FCA5A5; margin: 0 0 10px; line-height: 1.5;
+}
+.kd-chrono-gestes { display: flex; gap: 8px; margin: 12px 0 2px; flex-wrap: wrap; }
+.kd-chrono-geste {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  background: none; border: 1px solid rgba(139,92,246,0.35); border-radius: 999px;
+  padding: 6px 12px; font: inherit; font-size: 12px; color: #C4B5FD;
+}
+.kd-chrono-geste svg { width: 14px; height: 14px; }
+.kd-chrono-retirer { color: #F87171; border-color: rgba(248,113,113,0.4); }
+.kd-dates-liseuse {
+  background: none; border: none; padding: 0; margin: 2px 0 0; cursor: pointer;
+  font: inherit; font-size: 11px; color: #A78BFA; text-decoration: underline;
+}
 .kd-perso-form { display: flex; gap: 12px; align-items: flex-start; }
 .kd-perso-cover, .kd-perso-cover-fixe {
   flex-shrink: 0; width: 76px; background: none; border: none; padding: 0;
@@ -24046,8 +24116,7 @@ const KO_VOICES = [
   },
 
   repMoveWord(wordId, newFolderId) {
-    const w = this._repertoire.words.find(w => w.id === wordId);
-    if (w) { w.folderId = newFolderId; this.saveRepertoire(); }
+    this._repDeplacer([wordId], newFolderId);
     this.renderRepertoire();
   },
 
@@ -24405,6 +24474,10 @@ const KO_VOICES = [
           <div id="repCompareBar" class="rep-compare-bar">
             <span class="rep-compare-bar-label" id="repCompareLabel"></span>
             <button class="rep-compare-go" id="repCompareBtn" onclick="App._repLaunchCompare()" style="opacity:0.35;cursor:default" disabled>Comparer →</button>
+            <button class="rep-move-sel" id="repMoveSelBtn" onclick="App._repShowMoveOverlay(App._repSelectedIds.slice())"
+                    title="Changer de dossier — et de paquet au Grenier">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              Déplacer</button>
             <button class="rep-delete-sel" id="repDeleteBtn" onclick="App._repDeleteSelected()">Supprimer</button>
             <button class="rep-compare-cancel" onclick="App._repClearSelection()" title="Annuler">✕</button>
           </div>
@@ -24531,25 +24604,83 @@ const KO_VOICES = [
     overlay.addEventListener('click', e => { if (e.target === overlay) App._repCloseOverlay(); });
   },
 
-  _repShowMoveOverlay(wordId) {
-    const wordEntry = this._repertoire.words.find(w => w.id === wordId);
-    if (!wordEntry) return;
-    const folders = this._repertoire.folders.filter(f => f.id !== wordEntry.folderId);
+  // Un mot (le bouton de sa ligne) ou plusieurs (la barre de sélection).
+  _repShowMoveOverlay(ids) {
+    ids = (Array.isArray(ids) ? ids : [ids]).filter(Boolean);
+    const mots = ids.map(id => this._repertoire.words.find(w => w.id === id)).filter(Boolean);
+    if (!mots.length) return;
+    this._repADeplacer = mots.map(w => w.id);
+    // Un dossier n'est retiré de la liste que si TOUS les mots y sont déjà.
+    const tousDans = new Set(mots.map(w => w.folderId));
+    const folders = this._repertoire.folders.filter(f => !(tousDans.size === 1 && tousDans.has(f.id)));
+    const quoi = mots.length === 1 ? `"${mots[0].word}"` : `${mots.length} mots`;
+    document.getElementById('repOverlay')?.remove();
     const overlay = document.createElement('div');
     overlay.className = 'rep-overlay';
     overlay.id = 'repOverlay';
     overlay.innerHTML = `
       <div class="rep-overlay-panel">
         <div class="rep-overlay-title">Déplacer</div>
-        <div class="rep-overlay-subtitle">"${wordEntry.word}" → choisir un dossier :</div>
+        <div class="rep-overlay-subtitle">${quoi} → choisir un dossier (et son paquet au Grenier) :</div>
         ${folders.map(f => `
-          <button class="rep-overlay-folder-btn" onclick="App.repMoveWord('${wordId}','${f.id}');App._repCloseOverlay()">
+          <button class="rep-overlay-folder-btn" data-folder-id="${f.id}" onclick="App._repDeplacerVers('${f.id}')">
             <span>${f.emoji}</span> ${f.name}
           </button>`).join('')}
         <button class="rep-overlay-cancel" onclick="App._repCloseOverlay()">Annuler</button>
       </div>`;
     document.body.appendChild(overlay);
     overlay.addEventListener('click', e => { if (e.target === overlay) App._repCloseOverlay(); });
+  },
+
+  _repDeplacerVers(folderId) {
+    const ids = this._repADeplacer || [];
+    this._repADeplacer = null;
+    this._repCloseOverlay();
+    const n = this._repDeplacer(ids, folderId);
+    const f = this._repertoire.folders.find(x => x.id === folderId);
+    if (n) this.showToast(`${n === 1 ? '1 mot déplacé' : n + ' mots déplacés'} vers ${f ? f.name : 'ce dossier'} ✓`);
+    this.renderRepertoire();
+  },
+
+  /* DÉPLACER UN MOT, C'EST DÉPLACER SA CARTE. Dossiers et paquets vont par
+     paires (même nom) : déplacer le mot seul ne tenait pas — la
+     réconciliation (`_syncReconcile`) voyait sa carte restée dans l'ancien
+     paquet, remettait le mot dans l'ancien dossier, ou l'y dupliquait. La
+     carte suit donc, et si le mot était déjà dans le dossier d'arrivée, les
+     deux ne font plus qu'un (la règle de l'appli : on garde la carte la plus
+     travaillée). Rend le nombre de mots déplacés. */
+  _repDeplacer(ids, folderId) {
+    const dest = this._repertoire.folders.find(f => f.id === folderId);
+    if (!dest) return 0;
+    const deckDest = this._grenier?.decks.find(d => d.name === dest.name);
+    let n = 0, cartes = 0;
+    for (const id of ids) {
+      const w = this._repertoire.words.find(x => x.id === id);
+      if (!w || w.folderId === folderId) continue;
+      const depuis = this._repertoire.folders.find(f => f.id === w.folderId);
+      const deckDepuis = depuis && this._grenier?.decks.find(d => d.name === depuis.name);
+      if (deckDest && deckDepuis) {
+        for (const c of this._grenier.cards) {
+          if (c.deleted || c.deckId !== deckDepuis.id) continue;
+          if ((c.word || '').toLowerCase() !== w.word.toLowerCase()) continue;
+          c.deckId = deckDest.id;
+          cartes++;
+        }
+      }
+      const deja = this._repertoire.words.find(x => x !== w && x.folderId === folderId
+        && x.word.toLowerCase() === w.word.toLowerCase());
+      if (deja) {
+        this._syncTombstone([w.id]);
+        this._repertoire.words = this._repertoire.words.filter(x => x !== w);
+      } else {
+        w.folderId = folderId;
+      }
+      n++;
+    }
+    if (cartes) this._grDeduplicateCards();
+    this.saveRepertoire();
+    if (cartes) this.saveGrenier();
+    return n;
   },
 
   _repShowNewFolderFromSave(word, ipa) {
@@ -24843,15 +24974,31 @@ const KO_VOICES = [
     if (!id) return;
     const alreadySelected = row.classList.contains('rep-selected');
 
-    if (alreadySelected) {
-      row.classList.remove('rep-selected');
-      this._repSelectedIds = this._repSelectedIds.filter(x => x !== id);
-    } else {
-      row.classList.add('rep-selected');
-      this._repSelectedIds.push(id);
-    }
+    this._repSousLeDoigt(row, () => {
+      if (alreadySelected) {
+        row.classList.remove('rep-selected');
+        this._repSelectedIds = this._repSelectedIds.filter(x => x !== id);
+      } else {
+        row.classList.add('rep-selected');
+        this._repSelectedIds.push(id);
+      }
+      this._repUpdateCompareBar();
+    });
+  },
 
-    this._repUpdateCompareBar();
+  /* LE MOT RESTE SOUS LE DOIGT. Tout ce qui change de hauteur au-dessus de
+     lui — la barre qui paraît, qui change de dossier, qui disparaît — est
+     rendu à la page en la faisant défiler d'autant, d'un coup (`#main`
+     défile en douceur par défaut : ici, l'animation serait le mouvement
+     qu'on veut éviter). L'ancrage automatique du navigateur est coupé
+     (`overflow-anchor`), sans quoi il compenserait une deuxième fois. */
+  _repSousLeDoigt(el, faire) {
+    const zone = document.getElementById('main');
+    const avant = el && el.isConnected ? el.getBoundingClientRect().top : null;
+    faire();
+    if (avant === null || !zone || !el.isConnected) return;
+    const d = el.getBoundingClientRect().top - avant;
+    if (Math.abs(d) >= 1) zone.scrollTo({ top: zone.scrollTop + d, behavior: 'instant' });
   },
 
   _repUpdateCompareBar() {
@@ -24872,6 +25019,12 @@ const KO_VOICES = [
       return;
     }
 
+    /* Juste au-dessus du dossier du dernier mot choisi : entre le 3e et le
+       4e dossier si le mot est dans le 4e. On la voit là où l'on regarde. */
+    const dernier = this._repSelectedIds[n - 1];
+    const ligne = document.querySelector(`.rep-word-row[data-word-id="${CSS.escape(String(dernier))}"]`);
+    const dossier = ligne && ligne.closest('.rep-folder');
+    if (dossier && bar.nextElementSibling !== dossier) dossier.before(bar);
     bar.classList.add('visible');
 
     // Label
@@ -24908,12 +25061,17 @@ const KO_VOICES = [
   },
 
   _repClearSelection() {
-    this._repSelectedIds.forEach(id => {
-      const row = document.querySelector(`.rep-word-row[data-word-id="${id}"]`);
-      if (row) row.classList.remove('rep-selected');
+    // La barre s'en va : ce qui était dessous ne doit pas sauter vers le haut.
+    const bar = document.getElementById('repCompareBar');
+    const sous = bar && bar.classList.contains('visible') ? bar.nextElementSibling : null;
+    this._repSousLeDoigt(sous, () => {
+      this._repSelectedIds.forEach(id => {
+        const row = document.querySelector(`.rep-word-row[data-word-id="${id}"]`);
+        if (row) row.classList.remove('rep-selected');
+      });
+      this._repSelectedIds = [];
+      this._repUpdateCompareBar();
     });
-    this._repSelectedIds = [];
-    this._repUpdateCompareBar();
   },
 
   _repLaunchCompare() {
@@ -28229,6 +28387,7 @@ Génère un nouveau passage de longueur similaire. Réponds avec UNIQUEMENT le t
   _grenierFabOpen: false,
   _grenierView: 'list',   // 'grid' | 'list' — repris de settings.grenierView au chargement
   _grenierStudySession: null, // { deckId, queue:[], idx, stats }
+  _grSessionFinie: null,      // la séance qu'on vient de finir : l'écran de fin peut l'annuler
   _grenierCardRecording: false,
   _grenierCardAudioBlob: null,
   _grenierCardSettingsOpen: false,
@@ -29801,6 +29960,7 @@ Génère un nouveau passage de longueur similaire. Réponds avec UNIQUEMENT le t
     const due = this._grDueCards(deckId);
     // Shuffle queue
     const queue = [...due].sort(() => Math.random() - 0.5);
+    this._grSessionFinie = null;
     this._grenierStudySession = {
       deckId, queue, idx: 0,
       stats: { again:0, hard:0, good:0, easy:0 }
@@ -30345,10 +30505,26 @@ Réponds UNIQUEMENT avec ce JSON :
     this._grRenderStudyCard();
   },
 
+  /* LA SÉANCE FINIE GARDE DE QUOI REVENIR EN ARRIÈRE. Une erreur sur la
+     dernière carte se voyait sur l'écran de fin, trop tard : la séance
+     était déjà oubliée, et l'annulation avec elle. Elle est mise de côté
+     (`_grSessionFinie`), pas effacée — l'écran de fin a son bouton
+     « annuler », comme pendant la séance, et il ramène à la dernière
+     carte, sa note défaite. La séance courante, elle, est bien vidée : sinon
+     rouvrir ce paquet plus tard retomberait sur cet écran de fin. */
+  _grUndoFin() {
+    const sess = this._grSessionFinie;
+    if (!sess || !sess.undoStack || !sess.undoStack.length) return;
+    this._grSessionFinie = null;
+    this._grenierStudySession = sess;
+    this._grUndo();
+  },
+
   _grRenderDone() {
     const sess = this._grenierStudySession;
     const { stats } = sess || { stats:{again:0,hard:0,good:0,easy:0} };
     const total = stats.again+stats.hard+stats.good+stats.easy;
+    const peutAnnuler = !!(sess && sess.undoStack && sess.undoStack.length);
     document.getElementById('main').innerHTML = `
       <div class="grenier-study-screen">
         <div class="grenier-study-header">
@@ -30356,6 +30532,10 @@ Réponds UNIQUEMENT avec ce JSON :
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
           </button>
           <div style="flex:1"></div>
+          ${peutAnnuler ? `<button class="grenier-icon-btn" id="grUndoFin" onclick="App._grUndoFin()"
+              title="Annuler — revenir à la dernière carte">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+          </button>` : ''}
         </div>
         <div class="grenier-done-screen">
           <div class="grenier-done-icon">🔥</div>
@@ -30382,9 +30562,14 @@ Réponds UNIQUEMENT avec ce JSON :
           <button class="grenier-btn-primary" style="max-width:240px" onclick="App.navigate('grenier')">
             Retour aux paquets
           </button>
+          ${peutAnnuler ? `<button class="grenier-done-annuler" id="grUndoFinTexte" onclick="App._grUndoFin()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+              stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+            Annuler la dernière carte</button>` : ''}
         </div>
       </div>
     `;
+    this._grSessionFinie = peutAnnuler ? sess : null;
     this._grenierStudySession = null;
     // Séance finie : ses révisions partent au PC tout de suite.
     this._syncBientot(400);
@@ -32021,6 +32206,7 @@ Réponds UNIQUEMENT avec ce JSON :
   _kdRepOnly: false,     // ne montrer que les mots rencontrés plusieurs fois
   _kdChrono: false,      // la vue chronologique des livres lus
   _kdChronoAjout: false, // les « + » pour ajouter un livre de papier
+  _kdChronoCaches: false, // les livres cachés paraissent, pâles, pour les remettre
   _kdEtude: null,        // en mode 2× : le mot ouvert seul, avec ses rencontres
   _kdDefOuverte: false,  // sa définition dépliée ou repliée
   _kdSel: null,          // Set des identifiants cochés
@@ -32903,13 +33089,14 @@ Réponds UNIQUEMENT avec ce JSON :
 
   _kdYears() {
     const s = new Set();
-    for (const b of this._kdLib.books) if (b.at) s.add(new Date(b.at).getFullYear());
+    for (const b of this._kdLib.books) if (b.at && !b.cache) s.add(new Date(b.at).getFullYear());
     return Array.from(s).sort((a, b) => b - a);
   },
 
   _kdSortedBooks() {
     const lib = this._kdLib;
-    let list = lib.books.filter(b => lib.words.some(w => w.b === b.id && w.h));
+    // Un livre caché (dans la chronologie) sort de la liste.
+    let list = lib.books.filter(b => !b.cache && lib.words.some(w => w.b === b.id && w.h));
     if (this._kdYear) list = list.filter(b => b.at && String(new Date(b.at).getFullYear()) === this._kdYear);
     const rest = this._kdRemaining.bind(this);
     if (this._kdSort === 'alpha') list.sort((a, b) => String(a.title).localeCompare(String(b.title), 'fr'));
@@ -32986,6 +33173,17 @@ Réponds UNIQUEMENT avec ce JSON :
       // tapé fait foi, sur l'appareil où on l'a tapé comme sur l'autre.
       if (b.mots && (b.motsAt || 0) > (cur.motsAt || 0)) { cur.mots = b.mots; cur.motsAt = b.motsAt; }
       else if (b.mots && !cur.mots) cur.mots = b.mots;
+      // Tes dates (qui remplacent celles de la liseuse) et « caché » : des
+      // choix, pas des mesures — le plus récent fait foi, effacement compris.
+      if ((b.datesAt || 0) > (cur.datesAt || 0)) {
+        if (b.dd) cur.dd = b.dd; else delete cur.dd;
+        if (b.df) cur.df = b.df; else delete cur.df;
+        cur.datesAt = b.datesAt;
+      }
+      if ((b.cacheAt || 0) > (cur.cacheAt || 0)) {
+        if (b.cache) cur.cache = 1; else delete cur.cache;
+        cur.cacheAt = b.cacheAt;
+      }
     }
     lib.books = Array.from(books.values());
 
@@ -33634,6 +33832,18 @@ Réponds UNIQUEMENT avec ce JSON :
     this._kdChronoAjout = !this._kdChronoAjout;
     this._kdRenderChrono();
   },
+  _kdChronoBasculeCaches() {
+    this._kdChronoCaches = !this._kdChronoCaches;
+    this._kdRenderChrono();
+  },
+
+  // ── Les livres cachés ─────────────────────────────────────────
+  // Cacher n'est pas effacer : le livre garde ses mots, ses notes, son
+  // compte. Il sort seulement de la liste des livres de La Récolte et de
+  // la chronologie (et de son total) ; le bouton « œil barré » de la
+  // chronologie le fait reparaître, pâle, pour le remettre.
+  _kdCache(b) { return !!(b && b.cache); },
+  _KD_OEIL_BARRE: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>',
 
   // Les deux sortes de livres réunies sous la même forme : la liseuse en
   // donne les dates, le papier les reçoit à la main.
@@ -33651,15 +33861,20 @@ Réponds UNIQUEMENT avec ce JSON :
     for (const b of lib.books) {
       const d = bornes.get(b.id);
       if (!d) continue;                       // aucun mot surligné : pas un livre lu
+      // Les dates de la liseuse, sauf si tu en as choisi d'autres : les
+      // tiennes l'emportent (`dd`, `df`), celles de la liseuse restent à
+      // côté (`kDebut`, `kFin`) pour pouvoir y revenir.
+      const kDebut = d[0], kFin = Math.max(d[1], b.at || 0);
       out.push({ id: b.id, titre: b.title || '', auteur: b.author || '', cover: b.cover || '',
-                 livre: b, debut: d[0], fin: Math.max(d[1], b.at || 0), mots: b.mots || 0 });
+                 livre: b, debut: b.dd || kDebut, fin: b.df || kFin, kDebut, kFin,
+                 dates: !!(b.dd || b.df), mots: b.mots || 0, cache: this._kdCache(b) });
     }
     for (const l of (lib.perso || [])) {
       if (l.efface) continue;
       if (l.source === 'bd' && !bd) continue;
       out.push({ id: l.id, titre: l.titre || 'Livre de papier', auteur: '', cover: l.cover || '',
                  perso: l, bd: l.source === 'bd', debut: l.d || l.f || 0,
-                 fin: l.f || l.d || 0, mots: l.mots || 0 });
+                 fin: l.f || l.d || 0, mots: l.mots || 0, cache: this._kdCache(l) });
     }
     const sens = this._kdChronoOrdre() === 'recents' ? -1 : 1;
     return out.sort((a, b) => sens * ((a.fin || 0) - (b.fin || 0)));
@@ -33686,9 +33901,15 @@ Réponds UNIQUEMENT avec ce JSON :
   _kdRenderChrono() {
     const body = document.getElementById('kdBody');
     if (!body) return;
-    const livres = this._kdChronoLivres();
-    const total = livres.reduce((n, l) => n + (l.mots || 0), 0);
-    const sans = livres.filter(l => !l.mots).length;
+    const tousLivres = this._kdChronoLivres();
+    const nCaches = tousLivres.filter(l => l.cache).length;
+    if (!nCaches) this._kdChronoCaches = false;
+    const voirCaches = this._kdChronoCaches;
+    // Le total et les comptes ne parlent que des livres gardés.
+    const gardes = tousLivres.filter(l => !l.cache);
+    const livres = voirCaches ? tousLivres : gardes;
+    const total = gardes.reduce((n, l) => n + (l.mots || 0), 0);
+    const sans = gardes.filter(l => !l.mots).length;
     const mois = this._kdChronoMois();
     const compte = this._kdChronoMots();
     const recents = this._kdChronoOrdre() === 'recents';
@@ -33742,16 +33963,22 @@ Réponds UNIQUEMENT avec ce JSON :
           '_kdChronoBasculeBd()', S('<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="12" y1="3" x2="12" y2="12"/>')) : ''}
         ${chip(this._kdChronoAjout, this._kdChronoAjout ? 'Masquer les ajouts' : 'Ajouter un livre de papier',
           '_kdChronoBasculeAjout()', S('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>'))}
+        ${nCaches ? chip(voirCaches, voirCaches ? 'Masquer les livres cachés'
+                                                : `Voir les livres cachés (${nCaches}) — touche-en un pour le remettre`,
+          '_kdChronoBasculeCaches()', S(this._KD_OEIL_BARRE) + `<span class="kd-chip-n">${nCaches}</span>`) : ''}
       </div>
+      ${voirCaches ? `<div class="kd-chrono-cache-dit">Les livres pâles sont cachés : ni dans La Récolte, ni dans le total.
+        Touche-en un pour le remettre.</div>` : ''}
       ${annees.length ? annees.map(d => `
         <div class="kd-chrono-an">
           <div class="kd-chrono-an-tete"><span>${d.an}</span><i></i>
-            <span class="kd-chrono-an-n">${d.l.length || ''}</span></div>
+            <span class="kd-chrono-an-n">${d.l.filter(l => !l.cache).length || ''}</span></div>
           <div class="kd-chrono-grille">
             ${d.l.map(l => `
-              <button class="kd-chrono-livre" onclick="App._kdChronoOuvrir('${this._kdJs(l.id)}')"
-                      title="${this._kdAttr(l.titre)}${l.mots ? ` — ${this._kdNombre(l.mots)} mots` : ''}">
+              <button class="kd-chrono-livre${l.cache ? ' kd-chrono-cache' : ''}" onclick="App._kdChronoOuvrir('${this._kdJs(l.id)}')"
+                      title="${this._kdAttr(l.titre)}${l.mots ? ` — ${this._kdNombre(l.mots)} mots` : ''}${l.cache ? ' — caché' : ''}">
                 ${this._kdCoverHTML({ title: l.titre, cover: l.cover })}
+                ${l.cache ? `<span class="kd-chrono-cache-oeil">${S(this._KD_OEIL_BARRE)}</span>` : ''}
                 ${compte && l.mots ? `<span class="kd-chrono-mots">${this._kdNombre(l.mots)}</span>` : ''}
                 ${mois ? `<span class="kd-chrono-mois">${this._kdEsc(this._kdChronoMoisTexte(l))}</span>` : ''}
               </button>`).join('')}
@@ -33770,6 +33997,7 @@ Réponds UNIQUEMENT avec ce JSON :
     const l = this._kdChronoLivres(true).find(x => x.id === id);
     if (!l) return;
     const perso = !!l.perso;
+    const neuf = perso && this._kdPersoNeuf === l.id;
     const d = l.debut ? new Date(l.debut) : new Date();
     const f = l.fin ? new Date(l.fin) : new Date();
     const mois = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'];
@@ -33781,6 +34009,8 @@ Réponds UNIQUEMENT avec ce JSON :
     bg.innerHTML = `
       <div class="grenier-modal" onclick="event.stopPropagation()">
         <div class="grenier-modal-title">${this._kdEsc(l.titre || 'Livre')}</div>
+        ${l.cache ? `<div class="kd-chrono-cache-dit">Ce livre est caché : il n'est ni dans La Récolte,
+          ni dans la chronologie. « Remettre » le fait revenir.</div>` : ''}
         <div class="kd-perso-form">
           ${perso ? `
             <button class="kd-perso-cover" onclick="App._kdPersoChoisirImage()" title="Changer la couverture">
@@ -33795,7 +34025,9 @@ Réponds UNIQUEMENT avec ce JSON :
             <label class="grenier-modal-label">Nombre de mots</label>
             <input class="grenier-modal-input" id="kdPersoMots" type="number" inputmode="numeric"
                    min="0" step="1000" value="${l.mots || ''}" placeholder="par exemple 95000">
-            ${perso ? `
+            <!-- Les dates, pour TOUS les livres. Ceux de la liseuse arrivent
+                 avec les dates de tes surlignements ; les changer ici les
+                 remplace (voir _kdChronoEnregistrer). -->
               <label class="grenier-modal-label">Lu de</label>
               <div class="kd-perso-date">
                 <select class="grenier-modal-input" id="kdPersoMoisD">${opt(d.getMonth())}</select>
@@ -33807,14 +34039,29 @@ Réponds UNIQUEMENT avec ce JSON :
                 <select class="grenier-modal-input" id="kdPersoMoisF">${opt(f.getMonth())}</select>
                 <input class="grenier-modal-input" id="kdPersoAnF" type="number" inputmode="numeric"
                        value="${f.getFullYear()}" min="1900" max="2200">
-              </div>` : `
-              <div class="kd-modal-note">Lu ${this._kdEsc(this._kdChronoMoisTexte(l))} ${f.getFullYear()},
-                d'après tes surlignements.</div>`}
+              </div>
+              ${perso ? '' : `
+              <div class="kd-modal-note">${l.dates
+                ? `Tes dates remplacent celles de la liseuse
+                   (${this._kdEsc(this._kdChronoMoisTexte({ debut: l.kDebut, fin: l.kFin }))} ${new Date(l.kFin).getFullYear()}).
+                   <br><button class="kd-dates-liseuse" onclick="App._kdChronoDatesLiseuse('${this._kdJs(l.id)}')">Reprendre celles de la liseuse</button>`
+                : `D'après tes surlignements. Change-les ici si la liseuse se trompe : les tiennes l'emportent.`}</div>`}
           </div>
         </div>
-        <div class="grenier-modal-actions">
-          ${perso ? `<button class="grenier-btn-secondary" style="color:#F87171"
+        <!-- Cacher (ou remettre), pour tous les livres ; retirer, pour le
+             papier seulement. Sur leur propre ligne : quatre boutons de front
+             ne tenaient pas sur un téléphone. -->
+        ${neuf && !perso ? '' : `<div class="kd-chrono-gestes">
+          ${neuf ? '' : `<button class="kd-chrono-geste" id="kdChronoCacher"
+            onclick="App._kdChronoEnregistrer('${this._kdJs(l.id)}', ${l.cache ? 'false' : 'true'})"
+            title="${l.cache ? 'Le remettre dans La Récolte et la chronologie' : 'Le cacher de La Récolte et de la chronologie — rien n’est effacé'}"
+            ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">${l.cache ? '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>' : this._KD_OEIL_BARRE}</svg>
+            ${l.cache ? 'Remettre' : 'Cacher ce livre'}</button>`}
+          ${perso ? `<button class="kd-chrono-geste kd-chrono-retirer"
             onclick="App._kdPersoEffacer('${this._kdJs(l.id)}')">Retirer</button>` : ''}
+        </div>`}
+        <div class="grenier-modal-actions">
           <button class="grenier-btn-secondary" onclick="App._kdChronoFermer()">Fermer</button>
           <button class="grenier-btn-primary" onclick="App._kdChronoEnregistrer('${this._kdJs(l.id)}')">Enregistrer</button>
         </div>
@@ -33882,34 +34129,73 @@ Réponds UNIQUEMENT avec ce JSON :
     } catch (e) { this.showToast('Image illisible'); }
   },
 
-  _kdChronoEnregistrer(id) {
+  // `cache` : true pour cacher, false pour remettre, absent pour n'y pas
+  // toucher. « Cacher » enregistre aussi ce qu'on vient de taper.
+  _kdChronoEnregistrer(id, cache) {
     const lib = this._kdLib;
     const n = Math.max(0, parseInt(document.getElementById('kdPersoMots')?.value, 10) || 0);
     const perso = (lib.perso || []).find(l => l.id === id);
+    const an = (q) => Math.min(2200, Math.max(1900,
+      parseInt(document.getElementById(q)?.value, 10) || new Date().getFullYear()));
+    const mo = (q) => Math.min(11, Math.max(0, parseInt(document.getElementById(q)?.value, 10) || 0));
+    let d = new Date(an('kdPersoAnD'), mo('kdPersoMoisD'), 1).getTime();
+    let f = new Date(an('kdPersoAnF'), mo('kdPersoMoisF'), 1).getTime();
+    // Lu « de décembre à janvier » : on ne corrige pas, on remet dans
+    // l'ordre, sinon le livre se rangerait à l'envers.
+    if (f < d) { const x = d; d = f; f = x; }
+    let titre = '';
     if (perso) {
       const t = (document.getElementById('kdPersoTitre')?.value || '').trim();
-      const an = (q) => Math.min(2200, Math.max(1900,
-        parseInt(document.getElementById(q)?.value, 10) || new Date().getFullYear()));
-      const mo = (q) => Math.min(11, Math.max(0, parseInt(document.getElementById(q)?.value, 10) || 0));
       perso.titre = t;
       perso.mots = n;
-      perso.d = new Date(an('kdPersoAnD'), mo('kdPersoMoisD'), 1).getTime();
-      perso.f = new Date(an('kdPersoAnF'), mo('kdPersoMoisF'), 1).getTime();
-      // Lu « de décembre à janvier » : on ne corrige pas, on remet dans
-      // l'ordre, sinon le livre se rangerait à l'envers.
-      if (perso.f < perso.d) { const x = perso.d; perso.d = perso.f; perso.f = x; }
+      perso.d = d;
+      perso.f = f;
       if (this._kdPersoImage) perso.cover = this._kdPersoImage;
+      if (cache === true) perso.cache = 1;
+      else if (cache === false) delete perso.cache;
       perso.at = Date.now();
+      titre = t || 'Livre de papier';
     } else {
       const b = lib.books.find(x => x.id === id);
       if (!b) return this._kdChronoFermer();
-      b.mots = n;
-      b.motsAt = Date.now();
+      if (n !== (b.mots || 0)) { b.mots = n; b.motsAt = Date.now(); }
+      /* LES DATES DE LA LISEUSE, REMPLACÉES. On ne garde les tiennes que si
+         elles en diffèrent, au mois près : enregistrer sans y toucher (pour
+         le seul nombre de mots) ne fige donc rien, et le livre continue de
+         suivre tes surlignements. Les reprendre telles quelles efface le
+         remplacement. */
+      const l = this._kdChronoLivres(true).find(x => x.id === id);
+      const mois = ts => { const x = new Date(ts); return x.getFullYear() * 12 + x.getMonth(); };
+      const commeLaLiseuse = l && mois(d) === mois(l.kDebut) && mois(f) === mois(l.kFin);
+      if (commeLaLiseuse) {
+        if (b.dd || b.df) { delete b.dd; delete b.df; b.datesAt = Date.now(); }
+      } else if (b.dd !== d || b.df !== f) {
+        b.dd = d; b.df = f; b.datesAt = Date.now();
+      }
+      if (cache === true || cache === false) {
+        if (cache) b.cache = 1; else delete b.cache;
+        b.cacheAt = Date.now();
+      }
+      titre = b.title || 'Livre';
     }
     this.saveLiseur();
     this._kdPersoNeuf = null;
     this._kdChronoFermer();
     this._kdRenderChrono();
+    if (cache === true) this.showToast(`« ${titre} » caché — l'œil barré, en haut, le retrouve`);
+    else if (cache === false) this.showToast(`« ${titre} » remis`);
+  },
+
+  // Revenir aux dates de la liseuse : le remplacement s'efface, le livre
+  // suit de nouveau tes surlignements.
+  _kdChronoDatesLiseuse(id) {
+    const b = this._kdLib.books.find(x => x.id === id);
+    if (!b) return;
+    delete b.dd; delete b.df; b.datesAt = Date.now();
+    this.saveLiseur();
+    this._kdChronoFermer();
+    this._kdRenderChrono();
+    this._kdChronoOuvrir(id);
   },
 
   // Une pierre tombale plutôt qu'un retrait sec : sans elle, l'autre

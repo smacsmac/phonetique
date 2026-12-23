@@ -323,12 +323,56 @@ Un bouton les fait paraître **sous chaque couverture**, dans sa largeur :
 *avr–mai*, ou *avr* si la lecture a tenu dans le mois. Le choix est retenu
 lui aussi.
 
-### Le nombre de mots
+### La fiche d'un livre
 
-Toucher une couverture ouvre une boîte où on tape le **nombre de mots** du
-livre — la liseuse ne le connaît pas. Le total de tout ce qui a été lu
-s'affiche **en haut**, avec le nombre de livres qui attendent encore leur
-compte.
+Toucher une couverture ouvre sa fiche. **Tous les livres** — ceux de la
+liseuse comme ceux de papier — y ont les mêmes champs :
+
+- le **nombre de mots** du livre (la liseuse ne le connaît pas) ;
+- les **dates de lecture** : *Lu de* mois et année, *à* mois et année ;
+- **Cacher ce livre** (voir plus bas).
+
+Les livres de papier ont en plus leur couverture et leur titre, et
+**Retirer**.
+
+Le total de tout ce qui a été lu s'affiche **en haut**, avec le nombre de
+livres qui attendent encore leur compte.
+
+### Tes dates remplacent celles de la liseuse
+
+Un livre de la liseuse arrive avec les dates de tes surlignements : le
+premier et le dernier mot surligné. La liseuse se trompe parfois — un livre
+fini sans rien surligner à la fin, ou relu des années plus tard. Change les
+mois et les années dans la fiche : **les tiennes l'emportent**, dans la
+chronologie (le livre change d'année s'il le faut) comme dans les mois sous
+la couverture.
+
+- Elles ne sont gardées que si elles **diffèrent** de celles de la liseuse,
+  au mois près. Enregistrer la fiche pour le seul nombre de mots ne fige
+  donc rien : le livre continue de suivre tes surlignements.
+- La fiche le dit quand tes dates sont en place, avec celles de la
+  liseuse entre parenthèses, et un lien **Reprendre celles de la liseuse**
+  pour y revenir.
+- Elles voyagent avec la synchro (`dd`, `df`, `datesAt` sur le livre) : la
+  plus récente fait foi, y compris quand on les efface.
+
+### Cacher un livre
+
+**Cacher ce livre**, dans sa fiche, le retire de **la liste des livres de La
+Récolte** et de **la chronologie** — et de son total de mots. Rien n'est
+effacé : ses mots, ses notes, son compte restent.
+
+Quand il y a des livres cachés, un bouton **œil barré** (avec leur nombre)
+paraît dans la barre de la chronologie. Il les fait reparaître, pâles et
+marqués, à leur place dans leur année ; en toucher un ouvre sa fiche, où
+**Remettre** le fait revenir partout. Le bouton s'efface quand il n'y a plus
+rien de caché.
+
+« Caché » voyage avec la synchro (`cache`, `cacheAt`) : le plus récent fait
+foi, « remis » compris. Un livre de papier caché l'est par son propre
+horodatage (`at`), comme le reste de sa fiche.
+
+### Le nombre de mots de chaque livre
 
 Le bouton **123** montre ou cache le compte de **chaque** livre, pour revenir
 aux couvertures seules quand on veut. Le total du haut, lui, reste : c'est ce
