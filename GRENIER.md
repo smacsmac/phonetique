@@ -3,6 +3,16 @@
 Les touches du clavier (Q W E R pour noter, V pour retourner la carte) sont
 dans [CLAVIER.md](CLAVIER.md).
 
+## Y mettre un mot depuis le navigateur du hub
+
+Dans le hub, sélectionne une phrase sur une page — un article, le transcript
+d'une vidéo —, survole-la, puis **Phonétique** : touche le mot, et **Au
+Grenier**. Les choix sont ceux d'ici : le verso (définition simple, complexe,
+image), les étiquettes, le paquet ou un nouveau. La phrase devient le contexte
+de la carte. Un mot déjà au Grenier change de paquet au lieu d'être doublé.
+**Mot en focus**, à côté, ouvre le mot ici avec sa phrase. Le détail technique
+est dans [FICHE.md](FICHE.md), section 8.
+
 ## Annuler la dernière carte, depuis l'écran de fin
 
 Pendant une séance, la flèche **↶** de l'en-tête défait la dernière note.

@@ -544,6 +544,27 @@ piège le plus coûteux de cette liste. (De même, `PHON_KINDLE` suit `PHON_APP`
 de forme. C'est assumé pour un réseau domestique. Mais **un hub ne doit en
 aucun cas relayer ces ports vers l'extérieur** ni les publier au-delà du LAN.
 
+**Le navigateur du hub envoie des mots.** On lit une page dans le hub, on y
+sélectionne une phrase, on y touche un mot : le hub l'envoie à cette page-ci,
+dans son cadre, **montrée ou cachée**. Par `postMessage`, et avec réponse :
+
+| `hub:phonetique`, `demande.quoi` | ce qui se passe | réponse |
+|---|---|---|
+| `mot` | rien ; on demande ce qu'on sait du mot | paquets, `deja` (ceux qui l'ont), ses étiquettes, `cle` (y a-t-il une clé OpenRouter), les réglages `def` et `img` |
+| `ipa` | cherche la prononciation | `ipa`, `genre` |
+| `focus` | ouvre Mot en focus, la phrase en contexte | |
+| `carte` | une carte au Grenier (`paquet` ou `neuf`, `etiquettes`, `def`, `img`) ; déjà dans un autre paquet, elle **déménage** | `paquet`, `deplacee`, `attend` |
+| `etiquettes` | change celles d'un mot déjà au Grenier | |
+
+La réponse porte `phonetique:reponse`, le même `id`, `ok`, et `raison` quand
+ça n'a pas marché. **On n'écoute que la page qui nous encadre, et seulement si
+elle est servie par ce PC** (`localhost`, ou notre propre nom) : la réponse
+contient les noms des paquets. Le mot et la phrase viennent d'une page web :
+`_hubNet` en retire tout ce qui ferait une balise, parce que plusieurs écrans
+les posent tels quels dans leur HTML. Le code : `_hubDemande` et
+`_hubRepond`. C'est `tests/test-pont.mjs`, côté hub, qui l'éprouve avec la
+vraie page.
+
 **Recopier `index.html` à la main bloque la mise à jour par le hub.** Le
 hub tire `main` dans ce dossier (`git pull --ff-only`) depuis la fiche, et
 de lui-même toutes les six heures. Une page posée à la main diffère du
