@@ -23631,7 +23631,9 @@ const KO_VOICES = [
     window.addEventListener('message', e => {
       if (window.parent === window || e.source !== window.parent) return;
       const d = e.data;
-      if (!d || d.type !== 'hub:visibilite') return;
+      if (!d) return;
+      if (d.type === 'hub:phonetique') { this._hubDemande(e); return; }
+      if (d.type !== 'hub:visibilite') return;
       this._hubCache = !d.visible;
       if (d.visible) revient(); else part();
     });
@@ -31448,13 +31450,31 @@ Réponds UNIQUEMENT avec ce JSON :
     this.settings.grenierImgAuto = genImg;
     this.saveSettings();
     const tags = [...(this._wfGrenierPendingTags || new Set())];
+    const cardId = this._grNouvelleCarte({ deckId, word, ipa, context, tags,
+      definition: existingDef, book: this._wfGrenierPendingBook || null });
+    document.getElementById('wfGrenierModal')?.remove();
+    this.showToast(`"${word}" ajouté au Grenier ✓`);
+    // L'image se place APRÈS la définition sur le verso : on attend donc que
+    // celle-ci soit posée avant de la demander. Les deux sont reprises toutes
+    // seules si elles échouent, et rien de tout ça ne tient à l'écran affiché.
+    this._grPoserVerso(cardId, word, context, {
+      def: !existingDef && genDef, img: genImg,
+      type: this._wfDefType || this.settings.defType || 'simple',
+    });
+    this._wfUpdateSaveBtn();
+    this._wfUpdateRepBtn();
+  },
+
+  // Une carte neuve, et son mot dans le dossier du Répertoire qui porte le
+  // nom du paquet. Sert à Mot en Focus et à ce que le hub envoie.
+  _grNouvelleCarte({ deckId, word, ipa = '', context = '', definition = '', tags = [], book = null }) {
     const cardId = this._gid();
     this._grenier.cards.push({
       id: cardId, deckId, word, ipa: ipa || '',
       interval: 1, ease: 2.5, reps: 0, nextDue: Date.now(),
       showListen: true, showRecord: true, showRhymes: true,
-      color: null, definition: existingDef, context: context || '', tags,
-      book: this._wfGrenierPendingBook || null, createdAt: Date.now()
+      color: null, definition, context: context || '', tags,
+      book, createdAt: Date.now()
     });
     // Also add to corresponding repertoire folder if one is linked
     const deck = this._grenier.decks.find(d => d.id === deckId);
@@ -31468,17 +31488,135 @@ Réponds UNIQUEMENT avec ce JSON :
     // De quoi proposer « mettre à jour » si le texte est repris dans la
     // foulée, au lieu de n'offrir qu'un second exemplaire.
     this._wfDerniereCarte = { id: cardId, mot: word, at: Date.now() };
-    document.getElementById('wfGrenierModal')?.remove();
-    this.showToast(`"${word}" ajouté au Grenier ✓`);
-    // L'image se place APRÈS la définition sur le verso : on attend donc que
-    // celle-ci soit posée avant de la demander. Les deux sont reprises toutes
-    // seules si elles échouent, et rien de tout ça ne tient à l'écran affiché.
-    this._grPoserVerso(cardId, word, context, {
-      def: !existingDef && genDef, img: genImg,
-      type: this._wfDefType || this.settings.defType || 'simple',
-    });
-    this._wfUpdateSaveBtn();
-    this._wfUpdateRepBtn();
+    return cardId;
+  },
+
+  // Un paquet neuf, et son dossier au Répertoire. Rend son numéro.
+  _grNouveauPaquet(name, color = this.GRENIER_COLORS[0], emoji = '📁') {
+    const deckId = this._gid();
+    this._grenier.decks.push({ id: deckId, name, color, createdAt: Date.now() });
+    if (!this._repertoire.folders.some(f => f.name === name)) {
+      this._repertoire.folders.push({ id: 'folder_' + Date.now(), name, emoji, createdAt: Date.now() });
+    }
+    this.saveRepertoire();
+    this.saveGrenier();
+    return deckId;
+  },
+
+  // ── Ce que demande le navigateur du hub ───────────────────────
+  // Dans le hub, on lit un article ou le transcript d'une vidéo ; on y
+  // sélectionne une phrase, on y touche un mot, et le hub nous l'envoie :
+  // la phrase devient le contexte de Mot en Focus, ou d'une carte du
+  // Grenier. Tout se fait de là-bas ; ici, on répond. Le hub ne touche à
+  // rien lui-même : pas de clé, pas de données, seulement ces questions.
+  //
+  // N'importe quelle page peut encadrer celle-ci et lui parler. On n'écoute
+  // donc que la page du hub : celle qui nous encadre, servie par CE PC
+  // (localhost) ou par le nom de notre propre adresse.
+  async _hubDemande(e) {
+    let hote = '';
+    try { hote = new URL(e.origin).hostname; } catch (_) {}
+    if (!['localhost', '127.0.0.1', '[::1]', location.hostname].includes(hote) || !hote) return;
+    const { id, demande } = e.data;
+    let r;
+    try { r = await this._hubRepond(demande && typeof demande === 'object' ? demande : {}); }
+    catch (err) { r = { ok: false, raison: 'Phonétique : ' + (err && err.message || err) }; }
+    e.source.postMessage({ ...r, type: 'phonetique:reponse', id }, e.origin);
+  },
+
+  // Du texte venu d'une page web. Plusieurs écrans d'ici posent le mot et la
+  // phrase tels quels dans leur HTML : rien de ce qui y ferait une balise ne
+  // doit donc entrer.
+  _hubNet(t, max) {
+    return String(t == null ? '' : t)
+      .replace(/"([^"]*)"/g, '« $1 »').replace(/"/g, '”')
+      .replace(/[<>\\`]/g, ' ').replace(/&(?=#?\w+;)/g, ' ')
+      .replace(/\s+/g, ' ').trim().slice(0, max);
+  },
+
+  async _hubRepond(d) {
+    const mot = this._hubNet(d.mot, 80).toLowerCase();
+    const phrase = this._hubNet(d.phrase, 1200);
+    if (!mot) return { ok: false, raison: 'aucun mot' };
+    if (!this._grenier) this.loadGrenier();
+    const G = this._grenier;
+    const cle = !!this.settings.openrouterKey;
+    const cartes = () => G.cards.filter(c => !c.deleted && c.word?.toLowerCase() === mot);
+    const paquets = () => G.decks.filter(p => !p.deleted)
+      .map(p => ({ id: p.id, nom: p.name, couleur: p.color || '#FF6B1A' }));
+    const connues = ['fr', 'ca', 'book', 'mouth', 'news', 'sci', 'fun', 'arch'];
+    const etiquettes = (Array.isArray(d.etiquettes) ? d.etiquettes : []).filter(t => connues.includes(t));
+    const fini = () => {
+      this._syncBientot(600);
+      if (this.currentScreen === 'grenier') this.renderGrenier();
+      this._wfUpdateSaveBtn();
+      this._wfUpdateRepBtn();
+    };
+
+    if (d.quoi === 'mot') return {
+      ok: true, cle, paquets: paquets(), deja: cartes().map(c => c.deckId),
+      def: this.settings.defType === 'complex' ? 'complex' : 'simple',
+      img: this.settings.grenierImgAuto === true,
+      etiquettes: [...new Set(cartes().flatMap(c => c.tags || []))],
+    };
+
+    if (d.quoi === 'ipa') {
+      const connue = cartes().find(c => c.ipa);
+      if (connue) return { ok: true, ipa: connue.ipa, genre: '' };
+      const { ipa, gender } = await this._fetchIpaForWord(mot);
+      return { ok: true, ipa: ipa || '', genre: gender || '' };
+    }
+
+    if (d.quoi === 'focus') {
+      // Une fenêtre restée ouverte flotterait par-dessus le nouvel écran.
+      while (this._navFermerModale()) ;
+      this._wfFromBilan = false;
+      this._wfSetLivre(null, mot);
+      this.navigate('word-focus', { word: mot, context: phrase });
+      return { ok: true };
+    }
+
+    if (d.quoi === 'etiquettes') {
+      const l = cartes();
+      for (const c of l) c.tags = [...etiquettes];
+      if (l.length) { this.saveGrenier(); fini(); }
+      return { ok: true };
+    }
+
+    if (d.quoi === 'carte') {
+      const neuf = this._hubNet(d.neuf, 40);
+      let paquet = G.decks.find(p => !p.deleted && (neuf ? p.name.toLowerCase() === neuf.toLowerCase() : p.id === d.paquet));
+      if (!paquet && !neuf) return { ok: false, raison: 'ce paquet n’existe plus' };
+      const deja = cartes();
+      if (paquet && deja.some(c => c.deckId === paquet.id))
+        return { ok: false, raison: `« ${mot} » est déjà dans « ${paquet.name} »` };
+      if (!paquet) { const num = this._grNouveauPaquet(neuf); paquet = G.decks.find(p => p.id === num); }
+      const rend = plus => { fini();
+        return { ok: true, paquet: paquet.name, paquets: paquets(), deja: cartes().map(c => c.deckId), ...plus }; };
+      // Déjà au Grenier ailleurs : la carte déménage avec son historique,
+      // comme quand on le fait d'ici (voir _wfGrenierSelectDeck).
+      if (deja.length) {
+        this._wfGrenierEditCards = deja.map(c => c.id);
+        this._wfGrenierDeplacer(mot, paquet.id);
+        return rend({ deplacee: true });
+      }
+      const definition = this._wfDefPour(mot);
+      const ipa = this._hubNet(d.ipa, 60);
+      const veut = { def: cle && !definition && (d.def === 'simple' || d.def === 'complex'), img: cle && d.img === true,
+                     type: d.def === 'complex' ? 'complex' : 'simple' };
+      const carte = this._grNouvelleCarte({ deckId: paquet.id, word: mot, ipa, context: phrase,
+                                            tags: etiquettes, definition });
+      this.showToast(`"${mot}" ajouté au Grenier ✓`);
+      // On a été plus vite que le Wiktionnaire : la prononciation rattrape
+      // la carte.
+      if (!ipa) this._fetchIpaForWord(mot).then(r => {
+        const c = this._grenier.cards.find(x => x.id === carte);
+        if (c && !c.ipa && r.ipa) { c.ipa = r.ipa; this.saveGrenier(); this._syncBientot(600); }
+      }).catch(() => {});
+      this._grPoserVerso(carte, mot, phrase, veut);
+      return rend({ attend: veut.def || veut.img });
+    }
+    return { ok: false, raison: 'demande inconnue' };
   },
 
   // Demande la définition puis l'image, dans cet ordre, sans bloquer l'appelant.
@@ -31551,19 +31689,7 @@ Réponds UNIQUEMENT avec ce JSON :
     if (!name) { document.getElementById('wfNewDeckNameInput')?.focus(); return; }
     const emoji = this._wfNewDeckEmoji || '📁';
     const color = this._wfNewDeckColor || this.GRENIER_COLORS[0];
-    const deckId = this._gid();
-    this._grenier.decks.push({ id: deckId, name, color, createdAt: Date.now() });
-    // Mirror in Répertoire
-    let folderId = null;
-    const existingFolder = this._repertoire.folders.find(f => f.name === name);
-    if (existingFolder) {
-      folderId = existingFolder.id;
-    } else {
-      folderId = 'folder_' + Date.now();
-      this._repertoire.folders.push({ id: folderId, name, emoji, createdAt: Date.now() });
-    }
-    this.saveRepertoire();
-    this.saveGrenier();
+    const deckId = this._grNouveauPaquet(name, color, emoji);
     document.getElementById('wfGrenierModal')?.remove();
 
     const word = this._wfGrenierPendingWord || this._wfCurrentWord;
@@ -31571,19 +31697,9 @@ Réponds UNIQUEMENT avec ce JSON :
     const context = this._wfGrenierPendingContext || '';
     const existingDef = this._wfGrenierPendingDef || '';
 
-    // Add to Répertoire
-    if (folderId && !this.repIsWordSaved(word)) {
-      this.repAddWord(word, ipa, folderId, 'grenier');
-    }
-
-    const cardId = this._gid();
-    this._grenier.cards.push({
-      id: cardId, deckId, word, ipa,
-      interval: 1, ease: 2.5, reps: 0, nextDue: Date.now(),
-      showListen: true, showRecord: true, showRhymes: true,
-      color: null, definition: existingDef, context: context || '', createdAt: Date.now()
-    });
-    this.saveGrenier();
+    // La carte, et le mot dans le dossier du paquet au Répertoire.
+    const cardId = this._grNouvelleCarte({ deckId, word, ipa, context, definition: existingDef,
+      tags: [...(this._wfGrenierPendingTags || new Set())], book: this._wfGrenierPendingBook || null });
     this.showToast(`Paquet "${name}" créé et "${word}" ajouté ✓`);
 
     // Même chemin que depuis un paquet existant : définition puis image.
