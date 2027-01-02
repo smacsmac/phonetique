@@ -19220,19 +19220,33 @@ const CV_APP = {
   // qui a été tapé à l'appui. Lever sans bouger prend la première ;
   // descendre loin sous la touche renonce.
   //
+  // Deux pouces se croisent : la touche suivante est là avant que la
+  // précédente se lève. Elle compte toujours — la lettre d'avant est déjà
+  // tapée, elle renonce seulement à ses accents. Une fois les accents
+  // ouverts, on choisit : là, et là seulement, l'autre pouce ne tape pas.
+  // De même Entrée et Vérifier : le navigateur n'envoie pas de clic quand un
+  // autre doigt est posé ; on agit alors au lever, ou à la touche suivante.
+  //
   // o : { touche(k), variantes(k) → liste | null, accentuer(k, v), repete, auRelacher }
   _clavierBrancher(cl, o) {
     const repete = o.repete || new Set(['retour']);
     const auRelacher = o.auRelacher || new Set();
-    let rep = null, long = null, attente = null, dernier = 0;
+    let rep = null, repId = null, long = null, attente = null, dernier = 0;
+    const arreterRep = () => { clearTimeout(rep); clearInterval(rep); rep = null; };
     const relacher = () => {
-      clearTimeout(rep); clearInterval(rep); rep = null;
       // Chaque appui garde sa lueur au moins 90 ms ; celle d'un nouvel appui
       // sur la même touche n'est pas éteinte par l'ancien.
       cl.querySelectorAll('.appui').forEach(b => {
         const t0 = b.dataset.t;
         setTimeout(() => { if (b.dataset.t === t0 && !b.classList.contains('long')) b.classList.remove('appui'); }, Math.max(0, 90 - (Date.now() - (+t0 || 0))));
       });
+    };
+    // La touche qui attendait qu'on lève le doigt, une fois et une seule.
+    const agir = a => {
+      if (!a || attente !== a) return;
+      attente = null;
+      dernier = Date.now();
+      o.touche(a.b.dataset.k);
     };
     const fermerAccents = () => {
       if (!long) return;
@@ -19279,19 +19293,23 @@ const CV_APP = {
     cl.addEventListener('pointerdown', e => {
       const b = e.target.closest('.gm-touche');
       e.preventDefault();
-      if (!b || long) return;   // un doigt à la fois pendant qu'on choisit une variante
+      if (!b || (long && long.pop)) return;   // un doigt à la fois pendant qu'on choisit une variante
+      fermerAccents();
+      arreterRep();
+      relacher();
+      agir(attente);
+      if (!b.isConnected || !b.offsetParent) return;   // elle a rangé le clavier
       dernier = Date.now();
       b.dataset.t = dernier;
       b.classList.add('appui');
       const k = b.dataset.k;
-      if (auRelacher.has(k)) { attente = b; return; }
-      attente = null;
+      if (auRelacher.has(k)) { attente = { b, id: e.pointerId }; return; }
       // Les variantes se lisent avant la frappe : une majuscule d'un coup
       // retombe en minuscule dès la lettre tapée.
       const liste = o.variantes ? o.variantes(k) : null;
       o.touche(k);
       if (repete.has(k)) {
-        clearTimeout(rep); clearInterval(rep);
+        repId = e.pointerId;
         rep = setTimeout(() => { rep = setInterval(() => o.touche(k), 70); }, 420);
       } else if (liste && liste.length) {
         try { b.setPointerCapture(e.pointerId); } catch (err) {}
@@ -19307,7 +19325,16 @@ const CV_APP = {
         }
         fermerAccents();
       }
+      // L'effacement tenu ne s'arrête que si c'est son doigt qui se lève.
+      if (e.pointerId === repId) arreterRep();
       relacher();
+      const a = attente;
+      if (a && e.pointerId === a.id) {
+        const r = a.b.getBoundingClientRect();
+        const dessus = e.type === 'pointerup' && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        if (dessus) setTimeout(() => agir(a), 90);   // le clic passe d'abord, s'il vient
+        else attente = null;
+      }
     };
     cl.addEventListener('pointerup', lever);
     cl.addEventListener('pointercancel', lever);
@@ -19316,7 +19343,7 @@ const CV_APP = {
       const b = e.target.closest('.gm-touche');
       if (!b) return;
       // La touche qui attendait qu'on lève le doigt — et pas une autre.
-      if (attente === b) { attente = null; o.touche(b.dataset.k); return; }
+      if (attente && attente.b === b) { agir(attente); return; }
       // Le clic qui suit un appui déjà traité ; un lecteur d'écran, lui,
       // envoie un clic sans toucher.
       if (Date.now() - dernier < 800) return;
