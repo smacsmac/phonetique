@@ -53,6 +53,11 @@ que sur un écran tactile.
   (cherche le mot dans Mot en focus, enregistre l'indice…) puis range le
   clavier, comme le ferait celui du téléphone.
 
+**À deux pouces**, on tape aussi vite qu'on veut : une touche compte même si
+la précédente n'est pas encore levée — lettre, Entrée ou Vérifier. Une seule
+exception : pendant que des accents sont ouverts, on choisit, et l'autre pouce
+ne tape pas.
+
 La barre du haut :
 
 | | |
